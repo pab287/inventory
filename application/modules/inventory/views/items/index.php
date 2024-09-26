@@ -772,6 +772,9 @@
     var _modalItemEdit = $("#modal-inventory_item-edit");
     var _modalItemDelete = $("#modal-inventory_item-delete");
     var _modalItemArchive = $("#modal-inventory_item-archive");
+    var filteredNotif = '<?=isset($q) && $q ? $q : '' ?>';
+
+    console.log(filteredNotif);
 
     $('body').tooltip({
         selector: '[data-toggle="m-tooltip"]'
@@ -785,7 +788,7 @@
             url: "<?php echo base_url("inventory/get_new_stocks"); ?>",
             type: "post",
             dataType: "json",
-            data: {_csrf_token: _csrf_hash, limit: "All"},
+            data: { _csrf_token: _csrf_hash, limit: "All" },
             global: false
         },
         columns: [
@@ -958,7 +961,11 @@
             url: "<?php echo base_url("inventory/get_item_list"); ?>",
             type: "post",
             dataType: "json",
-            data: {_csrf_token: _csrf_hash, limit: "All"},
+            data: {
+                _csrf_token: _csrf_hash, 
+                limit: "All", 
+                filtered: filteredNotif 
+            },
             global: false,
         }, columns: [
             {data: "updated_at", visible: false},

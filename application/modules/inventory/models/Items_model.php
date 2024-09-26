@@ -217,6 +217,7 @@
             $start = (isset($post["start"]) && $post["start"]) ? $post["start"] : 0;
             $limit = (isset($post["length"]) && $post["length"]) ? $post["length"] : 0;
             $searchValue = (isset($post["search"]["value"]) && $post["search"]["value"]) ? $post["search"]["value"] : "";
+            $filter = (isset($post['filtered']) && $post['filtered']) ? $post['filtered'] : "";
 
             $resultSet = array(
                 "draw" => 1,
@@ -235,6 +236,14 @@
                 $this->db->join($this->uomTable . " uom", "uom.id = items.unit", "LEFT");
                 $this->db->join("category cat", "cat.id=items.category_id", "LEFT");
                 $this->db->join("priority prio", "prio.id=items.priority_id", "LEFT");
+
+                if($filter == 'minlevel'){
+                    $this->db->where("items.qty >=","min_qty");
+                }
+
+                if($filter == 'reorder'){
+                    $this->db->where("items.qty >=","reorder_qty_level");
+                }
 
                 if (intval($order_index) === 0) {
                     $this->db->order_by("items.updated_at", "DESC");
@@ -264,25 +273,73 @@
                     $item->image = "<a class='image-link' href='" . $uploads_dir . '/' . $img . "' data-lightbox='" . $img . "'>
                                        <img class='image' src='" . $uploads_dir . '/' . $img . "' alt='" . $img . "' width='50px'/>
                                     </a>";
-                    array_push($data, $item);
+
+                    if($filter != 'critical'){
+                        array_push($data, $item);
+                    }else{
+                        $perQty = (intval($item->critical_level_percentage) / 100) * intval($item->min_qty);
+
+                        if($item->qty > $perQty){
+                            array_push($data, $item);
+                        }
+                    }
                 }
 
                 $resultSet["data"] = $data;
                 $resultSet["draw"] = $draw;
-                $resultSet["recordsTotal"] = $this->getItemsListCount($searchFields, $searchValue);
-                $resultSet["recordsFiltered"] = $this->getItemsListCount($searchFields, $searchValue);
+                $resultSet["recordsTotal"] = $this->getItemsListCount($searchFields, $searchValue, $filter);
+                $resultSet["recordsFiltered"] = $this->getItemsListCount($searchFields, $searchValue, $filter);
             }
 
             return $resultSet;
         }
 
-        private function getItemsListCount($searchFields, $searchValue) {
-            $this->db->join($this->uomTable . " uom", "uom.id = items.unit", "INNER");
-            $this->db->join("category cat", "cat.id=items.category_id", "LEFT");
-            $this->db->join("priority prio", "prio.id=items.priority_id", "LEFT");
+        private function getItemsListCount($searchFields, $searchValue, $filter) {
+            $count = 0;
+            $this->db->select("items.id, items.qty, items.min_qty, items.critical_level_percentage");
+            $this->db->from('items');
+            $this->db->join($this->uomTable . " uom", "uom.id = items.unit", "LEFT");
+            $this->db->join("category cat", "cat.id = items.category_id", "LEFT");
+            $this->db->join("priority prio", "prio.id = items.priority_id", "LEFT");
             $this->db->like($searchFields, $searchValue, "BOTH");
+            
+            if($filter == 'minlevel'){
+                $this->db->where("items.qty >=","items.min_qty");
+            }
+
+            if($filter == 'reorder'){
+                $this->db->where("qty >=","reorder_qty_level");
+            }
+
             $this->db->where("items.status", 1);
-            return $this->db->count_all_results("items items");
+            $query = $this->db->get();
+
+            if($filter != 'critical'){
+                $count = $query->num_rows();
+            }else{
+                $data = array();
+                if($query->num_rows() > 0){
+                    foreach($query->result() as $item){
+                        $perQty = 0;
+			            $perQty = ($item->critical_level_percentage / 100) * $item->min_qty;
+
+                        if($item->qty > $perQty){
+                            array_push($data, $item);
+                        }
+                    }
+
+                    $count = count($data);
+                }
+            }
+
+            return $count;
+
+            // $this->db->join($this->uomTable . " uom", "uom.id = items.unit", "INNER");
+            // $this->db->join("category cat", "cat.id=items.category_id", "LEFT");
+            // $this->db->join("priority prio", "prio.id=items.priority_id", "LEFT");
+            // $this->db->like($searchFields, $searchValue, "BOTH");
+            // $this->db->where("items.status", 1);
+            // return $this->db->count_all_results("items items");
         }
 
         function getItemsListOld() {

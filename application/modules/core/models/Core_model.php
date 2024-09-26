@@ -631,7 +631,7 @@
 			$html .= "<div class='m-list-timeline__item'>
 				<span class='m-list-timeline__badge -m-list-timeline__badge--state-success'></span>
 				<span class='m-list-timeline__text'>
-					<a href='".site_url('inventory/items')."' class='m-list-timeline__text'>
+					<a href='".site_url('inventory/items/critical')."' class='m-list-timeline__text'>
 						You have ".$this->items->getCritLevelCount()." items on critical level. <span class='m-badge m-badge--danger m-badge--wide'>
 						warning
 						</span>
@@ -642,7 +642,7 @@
 			$html .= "<div class='m-list-timeline__item'>
 				<span class='m-list-timeline__badge -m-list-timeline__badge--state-success'></span>
 				<span class='m-list-timeline__text'>
-					<a href='".site_url('inventory/items')."' class='m-list-timeline__text'>
+					<a href='".site_url('inventory/items/minlevel')."' class='m-list-timeline__text'>
 						You have ".$this->items->getMinLevelCount()." items on minimum level. <span class='m-badge m-badge--danger m-badge--wide'>
 						warning
 						</span>
@@ -653,7 +653,7 @@
 			$html .= "<div class='m-list-timeline__item'>
 				<span class='m-list-timeline__badge -m-list-timeline__badge--state-success'></span>
 				<span class='m-list-timeline__text'>
-					<a href='".site_url('inventory/items')."' class='m-list-timeline__text'>
+					<a href='".site_url('inventory/items/reorder')."' class='m-list-timeline__text'>
 						You have ".$this->items->getReorderLevelCount()." items on re-order level. <span class='m-badge m-badge--danger m-badge--wide'>
 						warning
 						</span>

@@ -32,7 +32,12 @@
             $this->load->view('core/templates/footer');
         }
 
-        public function items() {
+        public function items($data = null) {
+            $arrData = array();
+            if($data){
+                $arrData['q'] = $data;
+            }
+
             $this->core_layout->setPageTitle("Inventory - Items");
             $this->core_layout->setBodyClass("inventory inventory_items");
             $this->core_layout->setPrivilegeName("inventory_items");
@@ -42,7 +47,7 @@
             $this->core_layout->addJs("plugins/fileupload/js/jquery.fileupload.js");
             $this->core_layout->addCss("plugins/fileupload/css/jquery.fileupload.css");
             $this->load->view('core/templates/header');
-            $this->load->view('items/index');
+            $this->load->view('items/index', $arrData);
             $this->load->view('core/templates/footer');
         }
 
