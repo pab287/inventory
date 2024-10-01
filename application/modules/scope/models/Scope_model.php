@@ -6,6 +6,7 @@
 
         protected $table = 'scope_of_work';
         protected $subTable = 'scope_of_work_sub';
+        protected $itemTable = 'items';
 
         public function __construct() {
             parent::__construct();
@@ -217,7 +218,7 @@
             $filterFields = array('description', 'code');
             $resultset = array();
 
-            $this->db->select('id, code, description, status, item_limit');
+            $this->db->select('id, code, description, status, item_limit_meta');
             $this->db->from($this->subTable);
             
             if($search){
@@ -293,12 +294,21 @@
             if(isset($post) && $post){
                 $code = trim($post['code']);
                 $description = trim($post['description']);
+
+                $tempArray = array();
+                foreach($post['item_field'] as $key => $row){
+                    $tempArray[$key]['item'] = $row;
+                }
+
+                foreach($post['limit_field'] as $key => $row){
+                    $tempArray[$key]['limit'] = $row;
+                }
                 
                 $data = array(
                     'parent_id' => $post['scope'],
                     'code' => $code,
                     'description' => $description,
-                    'item_limit' => $post['item_limit'],
+                    'item_limit_meta' => @serialize($tempArray),
                     'created_by' => $this->getLoggedInUser()['id'],
                     'added_dt' => date('Y-m-d H:i:s')
                 );
@@ -381,5 +391,23 @@
             }
 
             return $resultSet;
+        }
+
+        public function getAllItem(){
+            $get = $this->input->get();
+            $data = array();
+
+            $this->db->select('id, CONCAT(sku, " | ", name) as text');
+            $this->db->where('status', 1);
+
+            if(isset($get['q']) && $get['q']){
+                $this->db->like('sku', $get['q'], 'both');
+                $this->db->or_like('name', $get['q'], 'both');
+            }
+
+            $this->db->from($this->itemTable);
+            $query = $this->db->get();
+
+            return $query->result();
         }
     }

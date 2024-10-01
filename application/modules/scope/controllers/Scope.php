@@ -88,4 +88,11 @@
                 ->set_content_type("json")
                 ->set_output(json_encode($data));
         }
+        
+        function get_all_item(){
+            $data = $this->scope->getAllItem();
+            $this->output
+                ->set_content_type("json")
+                ->set_output(json_encode($data));
+        }
     }
