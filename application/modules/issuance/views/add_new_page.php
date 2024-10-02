@@ -524,6 +524,8 @@
     var _issuanceChargedTo = [];
     let _issuanceApprovedBy = null;
     let _issuancewon = null;
+    var selectedItem = 0;
+
     var scopeItemLimit = 0;
     <?php if(isset($issuanceReceiver) && $issuanceReceiver): ?>
         _issuanceReceiver = <?php echo json_encode($issuanceReceiver); ?>;
@@ -551,7 +553,8 @@
         ],
     });
     $("div.toolbar").css({"margin-bottom": "5px"});
-    $("div.toolbar").html('<button type="button" class="m-portlet__nav-link btn m-btn--square btn-success btnNew openmodalbarcode"><i class="fa fa-plus"></i> Scan </button> <button type="button" class="m-portlet__nav-link btn m-btn--square btn-success btnNew openAddModal"  data-toggle="modal" data-target="#modal-item-lookup"><i class="fa fa-plus"></i> Add Item </button>');
+    // $("div.toolbar").html('<button type="button" class="m-portlet__nav-link btn m-btn--square btn-success btnNew openmodalbarcode"><i class="fa fa-plus"></i> Scan </button> <button type="button" class="m-portlet__nav-link btn m-btn--square btn-success btnNew openAddModal"  data-toggle="modal" data-target="#modal-item-lookup"><i class="fa fa-plus"></i> Add Item </button>');
+    $("div.toolbar").html('<button type="button" class="m-portlet__nav-link btn m-btn--square btn-success btnNew openAddModal"  data-toggle="modal" data-target="#modal-item-lookup"><i class="fa fa-plus"></i> Add Item </button>');
 
     // add issuance validate
     $.validate({
@@ -608,8 +611,18 @@
     });
 
     //select init
-    $('#item-collection').select2();
-    $('#item-collection_update').select2();
+    $('#item-collection').select2()
+        .on('select2:select', function(e){
+            var data = e.params.data;
+
+            selectedItem = data.id;
+        });
+    $('#item-collection_update').select2()
+        .on('select2:select', function(e){
+            var data = e.params.data;
+
+            selectedItem = data.id;
+        });;
 
     //select2 on select event
     $('#item-collection')
@@ -691,6 +704,8 @@
 
                     select2Scope('#scope', true);
                     select2SubScope('#sub-scope', true);
+
+                    selectedItem = 0;
                 }
             });
             return false;
@@ -835,6 +850,8 @@
         .on("click", ".btnEditItem", function () {
             var dataId = $(this).data("id");
 
+            selectedItem = 0;
+
             $("#update-physical-inventory-ref-no")
                 .select2({
                     width: "100%",
@@ -868,6 +885,8 @@
 
                         vm.item_update = details;
 
+                        selectedItem = json.value.item;
+
                         if (details.pi_contents_id) {
                             $("#modal-item-update_lookup input[name=pi_contents_id_prev]").val(details.pi_contents_id);
                             $("#modal-item-update_lookup input[name=qty_prev]").val(details.qty);
@@ -892,22 +911,6 @@
 
                         scopeItemLimit = parseFloat(json.value.item_limit);
                         $(".update-qty").attr('readonly', false);
-                        // var num = $(".update-qty").val();
-
-                        // if(num == 0 && num == ''){
-                        //     $('.qty-error-edit').html('');
-                        // }else{
-                        //     if(parseFloat(scopeItemLimit) > 0 && scopeItemLimit){
-                        //         if(parseFloat(num) > parseFloat(scopeItemLimit)){
-                        //             $('.qty-error-edit').html(`<div class="alert alert-danger mt-2" role="alert"><small>Entered Quantity is greater than the item limit of the "Scope of Work"! <strong>Note: Item Limit - ${scopeItemLimit}</strong></small></div>`);
-                        //             $("#form-item-update .btnUpdate").attr('disabled', true);
-                        //         }else{
-                        //             $('.qty-error-edit').html('');
-                        //             $("#form-item-update .btnUpdate").attr('disabled', false);
-                        //         }
-                        //     }
-                        // }
-
                         _modalItemEdit.modal("show");
                     }
                 }
@@ -1111,6 +1114,9 @@
         });
 
     jQuery(document).on('click', '.openAddModal', function(){
+
+        selectedItem = 0;
+
         select2Scope('#scope', true);
         select2SubScope('#sub-scope', true);
 
@@ -1183,6 +1189,14 @@
                 width: '100%',
                 ajax: {
                     url: '<?php echo base_url('issuance/get_all_sub_scope'); ?>/' + parentId,
+                    data: function(params){
+                        var query = {
+                            item: selectedItem,
+                            q: params.term
+                        }
+
+                        return query;
+                    },
                     delay: 250,
                     processResults: function (data) {
                         return { results: data };
@@ -1195,40 +1209,44 @@
                 scopeItemLimit = parseFloat(data.item_limit);
                 var num = $(className).val();
 
-                if(num == 0 && num == ''){
+                if(typeof data.item_limit == 'undefined'){
                     $(qty_error).html('');
+                    $(className).attr('readonly', false);
                 }else{
-                    if(parseFloat(scopeItemLimit) > 0 && scopeItemLimit){
-                        if(parseFloat(num) > parseFloat(scopeItemLimit)){
-                            $(qty_error).html(`<div class="alert alert-danger mt-2" role="alert"><small>Entered Quantity is greater than the item limit of the "Scope of Work"! <strong>Note: Item Limit - ${scopeItemLimit}</strong></small></div>`);
-                            
-                            if(targetElement == '#sub-scope'){
-                                $("#form-item-new .btnSave").attr('disabled', false);
-                            }else if(targetElement == '#sub-scope-scan'){
-                                $("#form-item-new-barcode .btnCancel").attr('disabled', false);
+                    if(num == 0 && num == ''){
+                        $(qty_error).html('');
+                    }else{
+                        if(parseFloat(scopeItemLimit) > 0 && scopeItemLimit){
+                            if(parseFloat(num) > parseFloat(scopeItemLimit)){
+                                $(qty_error).html(`<div class="alert alert-danger mt-2" role="alert"><small>Entered Quantity is greater than the item limit of the "Scope of Work"! <strong>Note: Item Limit - ${scopeItemLimit}</strong></small></div>`);
+                                
+                                if(targetElement == '#sub-scope'){
+                                    $("#form-item-new .btnSave").attr('disabled', false);
+                                }else if(targetElement == '#sub-scope-scan'){
+                                    $("#form-item-new-barcode .btnCancel").attr('disabled', false);
+                                }else{
+                                    $("#form-item-update .btnUpdate").attr('disabled', false);
+                                }
                             }else{
-                                $("#form-item-update .btnUpdate").attr('disabled', false);
-                            }
-                        }else{
-                            $(qty_error).html('');
-                
-                            if(parseFloat(num) == parseFloat(scopeItemLimit)){
-                                $(className).attr('readonly', true);
-                            }else{
-                                $(className).attr('readonly', false);
-                            }
-
-                            if(targetElement == '#sub-scope'){
-                                $("#form-item-new .btnSave").attr('disabled', false);
-                            }else if(targetElement == '#sub-scope-scan'){
-                                $("#form-item-new-barcode .btnCancel").attr('disabled', false);
-                            }else{
-                                $("#form-item-update .btnUpdate").attr('disabled', false);
+                                $(qty_error).html('');
+                    
+                                if(parseFloat(num) == parseFloat(scopeItemLimit)){
+                                    $(className).attr('readonly', true);
+                                }else{
+                                    $(className).attr('readonly', false);
+                                }
+    
+                                if(targetElement == '#sub-scope'){
+                                    $("#form-item-new .btnSave").attr('disabled', false);
+                                }else if(targetElement == '#sub-scope-scan'){
+                                    $("#form-item-new-barcode .btnCancel").attr('disabled', false);
+                                }else{
+                                    $("#form-item-update .btnUpdate").attr('disabled', false);
+                                }
                             }
                         }
                     }
                 }
-
                 self.validate();
             });
 
