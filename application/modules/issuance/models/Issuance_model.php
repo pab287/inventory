@@ -675,7 +675,7 @@
             $resultset = array();
             $post = $this->input->post();
             if (isset($post["id"]) && $post["id"]) {
-                $this->db->select("a.id, a.purpose, a.qty, name, b.sku, c.uom_code as unit, a.item, a.pi_contents_id, a.scope_id, a.sub_scope_id, CONCAT(d.code, ' | ', d.description) as scope_text, CONCAT(e.code, ' | ', e.description) as sub_scope_text, e.item_limit");
+                $this->db->select("a.id, a.purpose, a.qty, name, b.sku, c.uom_code as unit, a.item, a.pi_contents_id, a.scope_id, a.sub_scope_id, CONCAT(d.code, ' | ', d.description) as scope_text, CONCAT(e.code, ' | ', e.description) as sub_scope_text, e.item_limit_meta");
                 $this->db->from("issuance_contents_temp a");
                 $this->db->join("items b", "b.id = a.item", "left");
                 $this->db->join("uom c", "c.id = b.unit", "left");
@@ -1293,9 +1293,13 @@
         }
         
         function getAllSubScope($parentId){
-            $get = $this->input->get();
+            $result = array();
+            $arrData = array();
 
-            $this->db->select('id, CONCAT(code, " | ", description) as text, item_limit');
+            $get = $this->input->get();
+            $item = isset($get['item']) && $get['item'] ? $get['item'] : 0;
+
+            $this->db->select('id, CONCAT(code, " | ", description) as text, item_limit_meta');
             $this->db->from($this->subScopeTable);
             $this->db->where('status', 1);
 
@@ -1310,6 +1314,43 @@
 
             $query = $this->db->get();
 
-            return $query->result();
+            if($query->num_rows() > 0){
+                foreach($query->result() as $key => $rs){
+                    $meta = @unserialize($rs->item_limit_meta);
+
+                    if(is_array($meta)){
+                        $_meta = $this->checkItemInScope($meta, 'item', $item);
+
+                        if($_meta['state']){
+                            $rs->item_limit = $_meta['limit'];
+                        }
+                    }
+
+                    unset($rs->item_limit_meta);
+
+                    $arrData[$key] = $rs;
+                }
+
+                foreach ($arrData as $k => $v) {
+                    $result[] = $v;
+                }
+            }
+
+            return $result;
+        }
+
+        function checkItemInScope(array $arr, $needle, $value){
+            $result = array();
+
+            $result['state'] = false;
+            
+            foreach($arr as $rs){
+                if($rs[$needle] == $value){
+                    $result['state'] = true;
+                    $result['limit'] = $rs['limit'];
+                }
+            }
+
+            return $result;
         }
     }

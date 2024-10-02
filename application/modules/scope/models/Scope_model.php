@@ -241,8 +241,20 @@
             $this->db->order_by($sortBy[$i]['data'], $sortOrder[0]['dir']);
             $query = $this->db->get();
 
+            $arrData = array();
+
             if($query->num_rows() > 0){
-                $resultset = $query->result();
+                foreach($query->result() as $key => $rs){
+                    $meta = @unserialize($rs->item_limit_meta);
+
+                    $rs->item_limit_meta = $this->getItem($meta);
+
+                    $arrData[$key] = $rs;
+                }
+
+                foreach ($arrData as $k => $v) {
+                    $resultset[] = $v;
+                }
             }
 
             return $resultset;
@@ -337,14 +349,18 @@
         function getSubScope($id){
             $resultSet = array();
 
-            $this->db->select('a.id, a.code, a.description, a.status, a.item_limit, a.parent_id, CONCAT(b.code, " | ",  b.description) as text');
+            $this->db->select('a.id, a.code, a.description, a.status, a.item_limit_meta, a.parent_id, CONCAT(b.code, " | ",  b.description) as text');
             $this->db->where('a.id', $id);
             $this->db->join($this->table.' as b', 'b.id = a.parent_id', 'left');
             $query = $this->db->from($this->subTable.' as a')->get();
 
             if($query->num_rows() > 0){
                 $resultSet['response'] = true;
-                $resultSet['data'] = $query->row();
+
+                $row = $query->row();
+                $meta = $this->getItem(@unserialize($row->item_limit_meta));
+                $row->item_limit_meta = $meta;
+                $resultSet['data'] = $row;
             }else{
                 $resultSet['response'] = false;
                 $resultSet['msg'] = 'Failed to fetch data.';
@@ -361,11 +377,20 @@
             if($post){
                 $id = $post['id'];
 
+                $tempArray = array();
+                foreach($post['item_field'] as $key => $row){
+                    $tempArray[$key]['item'] = $row;
+                }
+
+                foreach($post['limit_field'] as $key => $row){
+                    $tempArray[$key]['limit'] = $row;
+                }
+
                 $data = array(
                     'parent_id' => $post['scope'],
                     'code' => trim($post['code']),
                     'description' => trim($post['description']),
-                    'item_limit' => $post['item_limit'],
+                    'item_limit_meta' => @serialize($tempArray),
                     'status' => $post['status'],
                     'updated_by' => $this->getLoggedInUser()['id'],
                     'updated_dt' => date('Y-m-d H:i:s')
@@ -400,6 +425,10 @@
             $this->db->select('id, CONCAT(sku, " | ", name) as text');
             $this->db->where('status', 1);
 
+            if(isset($get['items']) && $get['items']){
+                $this->db->where_not_in('id', $get['items']);
+            }
+
             if(isset($get['q']) && $get['q']){
                 $this->db->like('sku', $get['q'], 'both');
                 $this->db->or_like('name', $get['q'], 'both');
@@ -409,5 +438,25 @@
             $query = $this->db->get();
 
             return $query->result();
+        }
+
+        function getItem($arr = array()){
+            $result = array();
+
+            $arrData = array();
+            if($arr){
+
+                foreach($arr as $key => $rs){
+                    $_item = $this->db->select('id, CONCAT(sku, " | ", name) as text')->get_where($this->itemTable, array('id' => $rs['item']))->row();
+                    $rs['text'] = $_item->text;
+                    $arrData[$key] = $rs;
+                }
+
+                foreach ($arrData as $k => $v) {
+                    $result[] = $v;
+                }
+            }
+
+            return $result;
         }
     }

@@ -68,7 +68,7 @@
                             <div class="col-xs-12 col-md-4">
                                 <div class="form-group">
                                     <label>Limit</label>
-                                    <input class="form-control" name="limit_field[]" type="text" style="height: 35px;" data-validation="required">
+                                    <input class="form-control" name="limit_field[]" type="number" style="height: 35px;" data-validation="required">
                                 </div>
                             </div>
                             <div class="col-xs-12 col-md-1">
@@ -81,41 +81,6 @@
                             </div>
                         </div>
                     </div>
-                    <!-- <div class="form-group">
-						<label class="form-control-label">Item Limit</label>
-						<input type="text" id="number-only" name="item_limit" class="form-control" data-validation="required">
-					</div> -->
-                    <!-- <div class="form-group row mb-0">
-                        <div class="col-md-6">
-                            <label for="">Limit Items:</label>
-                        </div>
-                        <div class="col-md-6 text-right">
-                            <button type="button" id="btn-repeat" class="btn btn-success btnNew btn-sm">Add</button>
-                        </div>
-                    </div> -->
-                    <!-- <div id="repeater" class="duplicate">
-                        <div class="row align-items-center entry">
-                            <div class="form-group col-md-6">
-                                <label class="form-control-label">Item</label>
-                                <select id="" class="form-control" data-validation="required">>
-                                    <option value="">Select Item</option>
-                                </select>
-                            </div>
-                            <div class="form-group col-md-4">
-                                <label class="form-control-label">Limit</label>
-                                <input type="text" id="number-only" name="item_limit" class="form-control" data-validation="required">
-                            </div>
-                            <div class="form-group col-md-2 mb-0" style="margin-top: 10px">
-                                <span class="remove-meu svg-icon svg-icon-danger svg-icon-2hx" id="remove" data-row="row_2">
-                                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                                        <rect opacity="0.3" x="2" y="2" width="20" height="20" rx="5" fill="currentColor"></rect>
-                                        <rect x="7" y="15.3137" width="12" height="2" rx="1" transform="rotate(-45 7 15.3137)" fill="currentColor"></rect>
-                                        <rect x="8.41422" y="7" width="12" height="2" rx="1" transform="rotate(45 8.41422 7)" fill="currentColor"></rect>
-                                    </svg>
-                                </span>
-                            </div>
-                        </div>
-                    </div> -->
 				</div>
 				<div class="modal-footer">
 					<button type="submit" class="btn btn-primary btn-submit btnSave">Save</button>
@@ -130,38 +95,97 @@
 	<div class="modal-dialog modal-m" role="document">
 		<div class="modal-content">
 			<form action="<?php echo base_url('scope/edit_sub_scope'); ?>" method="POST" id="form-scope-edit">
-                <input type="hidden" id="id" name="id">
+                <input type="hidden" id="id" name="id" :value="row.id">
 				<div class="modal-header"><h5 class="modal-title">Edit Scope of Work</h5>
 					<button type="button" class="close" data-dismiss="modal" aria-label="Close"><span aria-hidden="true">&times;</span></button>
 				</div>
 				<div class="modal-body">
 					<div class="form-group">
 						<label class="form-control-label">Code</label>
-						<input type="text" name="code" class="form-control" data-validation="required" >
+						<input type="text" name="code" class="form-control" data-validation="required" :value="row.code">
 					</div>
 					<div class="form-group">
 						<label class="form-control-label">Description</label>
-                        <textarea name="description" rows="5" class="form-control" data-validation="required"></textarea>
+                        <textarea name="description" rows="5" class="form-control" data-validation="required" :value="row.description"></textarea>
 					</div>
                     <div class="form-group">
                         <label class="form-control-label">Scope of Work</label>
                         <select name="scope" id="scope-edit" class="form-control" data-validation="required"></select>
                     </div>
-                    <div class="form-group">
-						<label class="form-control-label">Item Limit</label>
-						<input type="text" id="number-only-edit" name="item_limit" class="form-control" data-validation="required">
-					</div>
+
+                    <div id="myRepeatingFieldsEdit" class="fvrduplicateEdit">
+                        <template v-if="!isEmpty(row.item_limit_meta)">
+                            <template v-for="(item, index) in row.item_limit_meta">
+                                <div class="row entry align-items-center">
+                                    <div class="col-xs-12 col-md-6">
+                                        <div class="form-group">
+                                            <label>Item</label>
+                                            <select :id="'item-edit-' + (index + 1)" name="item_field[]" class="form-control" data-validation="required"></select>
+                                        </div>
+                                    </div>
+                                    <div class="col-xs-12 col-md-4">
+                                        <div class="form-group">
+                                            <label>Limit</label>
+                                            <input class="form-control" name="limit_field[]" type="number" style="height: 35px;" data-validation="required" :value="item.limit">
+                                        </div>
+                                    </div>
+                                    <div class="col-xs-12 col-md-1">
+                                        <template v-if="((limit_count - 1) == index)">
+                                            <div class="form-group">
+                                                <label>&nbsp;</label>
+                                                <button type="button" class="btn btn-success btn-sm btnNew btn-add-edit" style="padding: 5px 10px 2px;">
+                                                    <i class="fa fa-plus" aria-hidden="true"></i>
+                                                </button>
+                                            </div>
+                                        </template>
+                                        <template v-else>
+                                            <div class="form-group">
+                                                <label>&nbsp;</label>
+                                                <button type="button" class="btn btn-danger btn-sm btnNew btn-remove-edit" style="padding: 5px 10px 2px;">
+                                                    <i class="fa fa-minus" aria-hidden="true"></i>
+                                                </button>
+                                            </div>
+                                        </template>
+                                    </div>
+                                </div>
+                            </template>
+                        </template>
+                        <template v-else>
+                            <div class="row entry align-items-center">
+                                <div class="col-xs-12 col-md-6">
+                                    <div class="form-group">
+                                        <label>Item</label>
+                                        <select id="item-edit-1" name="item_field[]" class="form-control" data-validation="required"></select>
+                                    </div>
+                                </div>
+                                <div class="col-xs-12 col-md-4">
+                                    <div class="form-group">
+                                        <label>Limit</label>
+                                        <input class="form-control" name="limit_field[]" type="number" style="height: 35px;" data-validation="required">
+                                    </div>
+                                </div>
+                                <div class="col-xs-12 col-md-1">
+                                    <div class="form-group">
+                                        <label>&nbsp;</label>
+                                        <button type="button" class="btn btn-success btn-sm btnNew btn-add-edit" style="padding: 5px 10px 2px;">
+                                            <i class="fa fa-plus" aria-hidden="true"></i>
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </template>
+                    </div>
 
                     <div class="form-group">
 						<label class="form-control-label">Status</label>
 						<div class="m-radio-inline">
 							<label class="m-radio">
-								<input type="radio" name="status" id="active" value="1">
+								<input type="radio" name="status" id="active" value="1" :checked="row.status == 1 ? 'checked' : false">
 									Active
 								<span></span>
 							</label>
 							<label class="m-radio">
-								<input type="radio" name="status" id="disable" value="0">
+								<input type="radio" name="status" id="disable" value="0" :checked="row.status == 0 ? 'checked' : false">
 									Disable
 								<span></span>
 							</label>
@@ -181,6 +205,8 @@
     var _currentActions = <?php echo json_encode($actions); ?>;
     var _csrf_token = "<?php echo $this->security->get_csrf_token_name(); ?>";
     var _csrf_hash = "<?php echo $this->security->get_csrf_hash(); ?>";
+    var selectedItems = [];
+    var selectedItemsEdit = [];
 
     var table = $("table").DataTable({
         dom: '<"toolbar">frtlip',
@@ -195,7 +221,25 @@
         columns: [
             { data: "code", width: '20%' },
             { data: "description" },
-            { data: "item_limit_meta" },
+            { data: "item_limit_meta", width: '30%',
+                render: function(data){
+                    let html = ``;
+
+                    html += `<div class="limits">`;
+                        html += `<ul class="m-0" style="padding-left: 20px">`;
+                            $.each(data, function(index, value){
+                                html += `<li>${value.text}: <strong>${value.limit}</strong></li>`;
+                            });
+                        html += `</ul>`;
+                    html += `</div>`;
+
+                    if(jQuery.isEmptyObject(data)){
+                        html = 'No Selected Items';
+                    }
+
+                    return html;
+                }
+            },
             { data: 'status',
                 render: function(data){
                     var html = ``;
@@ -302,6 +346,10 @@
     jQuery(document).on("click", ".btnEditItem", function(){
         var _dataId = $(this).data("id");
 
+        if(typeof $('.cloned-item') != 'undefined' && $(".cloned-item").length > 0){
+            $(".cloned-item").remove();
+        }
+
         $.ajax({
             url: "<?php echo site_url("scope/get_sub_scope"); ?>" + '/' + _dataId,
             type: "get",
@@ -311,51 +359,56 @@
                 if(json.response){
                     $("#modal-scope_of_work-edit").modal("show");
                     
-                    $("#form-scope-edit input[name=id]").val(json.data.id);
-                    $("#form-scope-edit input[name=code]").val(json.data.code);
-                    $("#form-scope-edit textarea[name=description]").val(json.data.description);
-                    $("#form-scope-edit input[name=item_limit]").val(json.data.item_limit);
+                    vmData.row = Object.assign({}, json.data);
+                    vmData.limit_count = json.data.item_limit_meta.length;
+                    select2Scope('#scope-edit', true, json.data);
 
-                    if(json.data.status == 1){
-                        $("#active").prop("checked", true);
+                    if(vmData.limit_count > 0){
+                        $.each(json.data.item_limit_meta, function(index, value){
+                            selectedItemsEdit.push(value.item);
+                            setTimeout( function(){
+                                select2ItemsEdit('#item-edit-' + (index + 1), true, value, selectedItemsEdit);
+                            }, 500);
+                        });
                     }else{
-                        $("#disable").prop("checked", true);
+                        setTimeout( function(){
+                            select2ItemsEdit('#item-edit-1', true);
+                        }, 500);
                     }
 
-                    select2Scope('#scope-edit', true, json.data);
+
+                    $.validate({
+                        form : '#form-scope-edit',
+                        lang: 'en',
+                        onSuccess : function(form) {
+                            $.ajax({
+                                url: form[0].action,
+                                type: "POST",
+                                data: $("#form-scope-edit").serialize(),
+                                beforeSend: function(){
+                                    $(".btn-submit").addClass("m-btn--custom m-loader m-loader--light m-loader--right");
+                                },
+                                success: function(data){
+                                    if(data.state){
+                                        toastr.success(data.msg, "Notice", 5000);
+                                    }else{
+                                        toastr.error(data.msg, "Notice", 5000);
+                                    }
+                                    $(".btn-submit").removeClass("m-btn--custom m-loader m-loader--light m-loader--right");
+                                    $("#modal-scope_of_work-edit").modal("hide");
+                                    table.ajax.reload();
+                                    vmData.row = Object.assign({});
+                                }
+                            });
+                            return false;
+                        },
+                    });
                 }else{
                     toastr.error(json.msg, "Error ", 5000);
                 }
             }
             
         });	
-    });
-
-    $.validate({
-        form : '#form-scope-edit',
-        lang: 'en',
-        onSuccess : function(form) {
-            $.ajax({
-                url: form[0].action,
-                type: "POST",
-                data: $("#form-scope-edit").serialize(),
-                beforeSend: function(){
-                    $(".btn-submit").addClass("m-btn--custom m-loader m-loader--light m-loader--right");
-                },
-                success: function(data){
-                    if(data.state){
-                        toastr.success(data.msg, "Notice", 5000);
-                    }else{
-                        toastr.error(data.msg, "Notice", 5000);
-                    }
-                    $(".btn-submit").removeClass("m-btn--custom m-loader m-loader--light m-loader--right");
-                    $("#modal-scope_of_work-edit").modal("hide");
-                    table.ajax.reload();
-
-                }
-            });
-            return false;
-        },
     });
 
     $('#number-only').keypress( function(e){
@@ -374,28 +427,78 @@
         }
     });
 
-    function select2Items(targetElement, select2Destroy = false){
+    function select2Items(targetElement, select2Destroy = false, formData = {}){
         const currentTarget = $(targetElement);
         const select2Init = currentTarget.data('select2');
 
         if(typeof currentTarget !== "undefined" && currentTarget.length == 1){
             if(typeof select2Init !== "undefined"){ currentTarget.select2('destroy'); }
-            if(select2Destroy){
-                currentTarget.empty(); 
-                currentTarget.off('select2:select');
-            }
+            if(select2Destroy){ currentTarget.empty();  currentTarget.off('select2:select'); }
 
             currentTarget.select2({
                 placeholder: { id: '-1', text: 'Select an option' },
                 width: '100%',
                 ajax: {
                     url: '<?php echo base_url('scope/get_all_item'); ?>',
+                    data: function(params){
+                        var query = {
+                            items: formData,
+                            q: params.term
+                        }
+
+                        return query;
+                    },
                     delay: 250,
                     processResults: function (data) {
                         return { results: data };
                     }
                 },
-                dropdownParent: $("#modal-scope_of_work-new")
+                dropdownParent: $("#myRepeatingFields")
+            }).on("select2:select", function(e){
+                var self = $(e.target);
+                self.validate();
+
+                selectedItems.push(e.params.data.id);
+            });
+
+            if(select2Destroy == false){ currentTarget.val("").trigger("change"); }
+        }
+    }
+    
+    function select2ItemsEdit(targetElement, select2Destroy = false, formData = {}, selected = {}){
+        const currentTarget = $(targetElement);
+        const select2Init = currentTarget.data('select2');
+
+        if(typeof currentTarget !== "undefined" && currentTarget.length == 1){
+            if(typeof select2Init !== "undefined"){ currentTarget.select2('destroy'); }
+            if(select2Destroy){ currentTarget.empty();  currentTarget.off('select2:select'); }
+
+            if(typeof formData.item != 'undefined' && formData.item){
+                const option = new Option(formData.text, formData.item, true, true);
+                currentTarget.html(option);
+            }
+
+            console.log(selected);
+
+            currentTarget.select2({
+                placeholder: { id: '-1', text: 'Select an option' },
+                width: '100%',
+                ajax: {
+                    url: '<?php echo base_url('scope/get_all_item'); ?>',
+                    data: function(params){
+                        var query = {
+                            items: selected,
+                            q: params.term
+                        }
+
+                        return query;
+                    },
+                    delay: 250,
+                    processResults: function (data) {
+                        return { results: data };
+                    }
+                },
+                dropdownParent: $("#myRepeatingFieldsEdit")
             }).on("select2:select", function(e){
                 var self = $(e.target);
                 self.validate();
@@ -420,7 +523,7 @@
 
         newEntry.find('input').val('');
         newEntry.find('select').removeAttr('id').attr('id', 'item-' + count);
-        select2Items('#item-' + count, true);
+        select2Items('#item-' + count, true, selectedItems);
 
         controlForm.find('.entry:not(:last) .btn-add')
             .removeClass('btn-add').addClass('btn-remove')
@@ -428,7 +531,70 @@
             .html('<i class="fa fa-minus" aria-hidden="true"></i>');
     }).on('click', '.btn-remove', function(e) {
         e.preventDefault();
+
+        var toRemove = $(this).parents('.entry:first').find('select').val();
+        var index = getIndex(selectedItems, toRemove);
+        selectedItems.splice(index, 1);
+
         $(this).parents('.entry:first').remove();
         return false;
     });
+
+    var vmData = new Vue({
+        el: "#modal-scope_of_work-edit",
+        data: { row: {}, limit_count: 0 },
+        methods: {
+            isEmpty(arr){
+                return jQuery.isEmptyObject(arr) ? true : false;
+            }
+        }
+    });
+
+    var editcount = 1;
+    $(document).on('click', '.btn-add-edit', function(e) {
+        e.preventDefault();
+
+        editcount = editcount > vmData.limit_count ? editcount + 1 : editcount + vmData.limit_count;
+
+        var controlForm = $('.fvrduplicateEdit:first'),
+            currentEntry = $(this).parents('.entry:first'),
+            newEntry = $(currentEntry.clone()).appendTo(controlForm);
+        
+        if(newEntry.find('.select2.select2-container').length > 0){
+            newEntry.find('.select2.select2-container').remove();
+        }
+
+        newEntry.find('input').val('');
+        newEntry.find('select').removeAttr('id').attr('id', 'item-edit-' + editcount);
+        newEntry.addClass('cloned-item');
+        select2ItemsEdit('#item-edit-' + editcount, true, {}, select2ItemsEdit);
+
+        controlForm.find('.entry:not(:last) .btn-add-edit')
+            .removeClass('btn-add-edit').addClass('btn-remove-edit')
+            .removeClass('btn-success').addClass('btn-danger')
+            .html('<i class="fa fa-minus" aria-hidden="true"></i>');
+    }).on('click', '.btn-remove-edit', function(e) {
+        e.preventDefault();
+
+        var toRemove = $(this).parents('.entry:first').find('select').val();
+        var index = getIndex(select2ItemsEdit, toRemove);
+        select2ItemsEdit.splice(index, 1);
+
+        $(this).parents('.entry:first').remove();
+        return false;
+    });
+
+    function getIndex(arr, val){
+        var index; 
+  
+        arr.findIndex(function (entry, i) { 
+            if (entry == val) { 
+                index = i; 
+                return true; 
+            } 
+        }); 
+        
+        return index;
+    }
+
 </script>
