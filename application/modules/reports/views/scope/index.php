@@ -46,7 +46,7 @@
                         </div>
                     </div>
                     <div class="m-portlet__foot text-right">
-                        <button type="button" class="btn btn-warning text-white btnAdvance_search">Reset Filter</button>
+                        <button type="button" onclick="resetFilter()" class="btn btn-warning text-white btnAdvance_search">Reset Filter</button>
                         <button type="submit" class="btn btn-success btnAdvance_search">Generate</button>
                     </div>
                 </form>
@@ -369,7 +369,16 @@
                         return ScopeChartData.colors.getIndex(target.dataItem.index);
                     });
                 });
+            }, resetFilter(){
+                console.log('asd');
+                alert();
             }
         }
     });
+
+    function resetFilter(){
+        $("#generate-report").trigger('reset');
+        select2Scope('#scope', true);
+        select2SubScope('#sub-scope', true, 0);
+    }
 </script>
