@@ -48,24 +48,21 @@
             $arrData = array();
             $post = $this->input->post();
 
-            $this->db->select('CONCAT(b.code, " | ", b.description) as scope, CONCAT(c.code, " | ", c.description) as sub_scope, COUNT(a.sub_scope_id) as total, item_limit_meta');
-            $this->db->from($this->issuanceContentTable.' a');
-            $this->db->join($this->scopeTable.' b', 'b.id = a.scope_id', 'LEFT');
-            $this->db->join($this->subScopeTable.' c', 'c.id = a.sub_scope_id', 'LEFT');
+            $this->db->select("a.id, CONCAT(b.code, ' | ', b.description) as scope, CONCAT(a.code, ' | ', a.description) as sub_scope, COUNT(c.sub_scope_id) as total, item_limit_meta");
+            $this->db->from($this->subScopeTable.' as a');
+            $this->db->join($this->scopeTable.' as b', 'b.id = a.parent_id', 'LEFT');
+            $this->db->join($this->issuanceContentTable.' c', 'c.sub_scope_id = a.id', 'LEFT');
 
             if(isset($post['sub_scope']) && $post['sub_scope']){
-                $this->db->where('a.sub_scope_id', $post['sub_scope']);
+                $this->db->where('c.sub_scope_id', $post['sub_scope']);
             }else{
                 if(isset($post['scope']) && $post['scope']){
-                    $this->db->where('a.scope_id', $post['scope']);
-                }else{
-                    $this->db->where('a.scope_id !=', 0);
-                    $this->db->where('a.sub_scope_id !=', 0);
+                    $this->db->where('c.scope_id', $post['scope']);
                 }
             }
 
-            $this->db->group_by('a.id');
-            $this->db->order_by('b.code', 'ASC');
+            $this->db->group_by('c.id');
+            $this->db->order_by('a.code', 'ASC');
             $query = $this->db->get();
 
             if($query->num_rows() > 0){
@@ -73,18 +70,18 @@
                     $rs->has_sub_scope = $this->hasScope();
                     $rs->scope = strtoupper($rs->scope);
                     $rs->sub_scope = strtoupper($rs->sub_scope);
-
+        
                     $meta = @unserialize($rs->item_limit_meta);
                     $rs->item_limit_meta = $this->getItem($meta);
-
+        
                     $arrData[$key] = $rs;
                 }
-
+        
                 foreach ($arrData as $k => $v) {
                     $result[] = $v;
                 }
             }
-
+        
             return array('data' => $result, 'generate_by' => $post['generate_report']);
         }
 
@@ -92,7 +89,7 @@
             $this->db->select('COUNT(id) as total');
             $this->db->from($this->issuanceContentTable);
             $this->db->where('scope_id !=', 0);
-            $this->db->where('sub_scope_id != ', 0);
+            $this->db->where('sub_scope_id !=', 0);
             $query = $this->db->get()->row();
 
             return $query->total;
