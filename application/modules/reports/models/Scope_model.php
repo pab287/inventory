@@ -28,7 +28,7 @@
         function getAllSubScope($parentId){
             $get = $this->input->get();
 
-            $this->db->select('id, CONCAT(code, " | ", description) as text, item_limit');
+            $this->db->select('id, CONCAT(code, " | ", description) as text');
             $this->db->from($this->subScopeTable);
             $this->db->where('status', 1);
             $this->db->where('parent_id', $parentId);
