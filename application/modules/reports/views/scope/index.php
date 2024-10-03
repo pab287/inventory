@@ -70,6 +70,7 @@
                                 <thead>
                                     <th>Scope of Work</th>
                                     <th>Sub Scope of Work</th>
+                                    <th>Items</th>
                                     <th>Total</th>
                                 </thead>
                                 <tbody></tbody>
@@ -249,8 +250,27 @@
                     data: [],
                     columns: [
                         { title: 'Scope of Work', data: 'scope', defaultContent: "-", visible: isVisible },
-                        { title: 'Sub Scope of Work', defaultContent: "-", data: 'sub_scope' },
-                        { title: 'Total', data: 'total', defaultContent: "-",
+                        { title: 'Sub Scope of Work', defaultContent: "-", data: 'sub_scope', width: '30%' },
+                        { title: 'Items', defaultContent: '-', data: 'item_limit_meta', width: '30%',
+                            render: function(data){
+                                let html = ``;
+
+                                html += `<div class="limits">`;
+                                    html += `<ul class="m-0" style="padding-left: 20px">`;
+                                        $.each(data, function(index, value){
+                                            html += `<li>${value.text}: <strong>${value.limit}</strong></li> \r\n`;
+                                        });
+                                    html += `</ul>`;
+                                html += `</div>`;
+
+                                if(jQuery.isEmptyObject(data)){
+                                    html = 'No Selected Items';
+                                }
+
+                                return html;
+                            }
+                        },
+                        { title: 'Total', data: 'total', defaultContent: "-", width: '10%',
                             render: function(data, type, row, meta){
                                 var num = (data / row.has_sub_scope) * 100;
 
@@ -275,14 +295,14 @@
                                 return "Scope of Work Report as of " + moment().format('LL');
                             },
                             customize: function (win) {
-                                win.content[1].table.widths = ["45%", "45%", "10%"];
+                                win.content[1].table.widths = ["30%", "30%", "30%", "10%"];
 
                                 var tblBody = win.content[1].table.body;
                                 
                                 for (i = 1; i < tblBody.length; i++) {
                                     win.content[1].table.body[i][0].alignment = 'center';
                                     win.content[1].table.body[i][1].alignment = 'center';
-                                    win.content[1].table.body[i][2].alignment = 'center';
+                                    win.content[1].table.body[i][3].alignment = 'center';
                                 }
                             }
                         },
@@ -292,6 +312,15 @@
                             title: function () {
                                 return "Scope of Work Report as of " + moment().format('LL');
                             },
+                            customize: function(xlsx){
+                                var sheet = xlsx.xl.worksheets['sheet1.xml'];
+
+                                var col = $('col', sheet);
+
+                                $('row c[r^="C"]', sheet).each(function() {
+                                    $(this).attr('s', '55');
+                                });
+                            }
                         }
                     ],
                     drawCallback: function(settings){

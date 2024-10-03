@@ -3,6 +3,7 @@
         protected $scopeTable = 'scope_of_work';
         protected $subScopeTable = 'scope_of_work_sub';
         protected $issuanceContentTable = 'issuance_contents';
+        protected $itemTable = 'items';
 
         public function __construct(){
             parent::__construct();
@@ -47,7 +48,7 @@
             $arrData = array();
             $post = $this->input->post();
 
-            $this->db->select('CONCAT(b.code, " | ", b.description) as scope, CONCAT(c.code, " | ", c.description) as sub_scope, COUNT(a.sub_scope_id) as total');
+            $this->db->select('CONCAT(b.code, " | ", b.description) as scope, CONCAT(c.code, " | ", c.description) as sub_scope, COUNT(a.sub_scope_id) as total, item_limit_meta');
             $this->db->from($this->issuanceContentTable.' a');
             $this->db->join($this->scopeTable.' b', 'b.id = a.scope_id', 'LEFT');
             $this->db->join($this->subScopeTable.' c', 'c.id = a.sub_scope_id', 'LEFT');
@@ -73,6 +74,9 @@
                     $rs->scope = strtoupper($rs->scope);
                     $rs->sub_scope = strtoupper($rs->sub_scope);
 
+                    $meta = @unserialize($rs->item_limit_meta);
+                    $rs->item_limit_meta = $this->getItem($meta);
+
                     $arrData[$key] = $rs;
                 }
 
@@ -92,5 +96,25 @@
             $query = $this->db->get()->row();
 
             return $query->total;
+        }
+
+        function getItem($arr = array()){
+            $result = array();
+
+            $arrData = array();
+            if($arr){
+
+                foreach($arr as $key => $rs){
+                    $_item = $this->db->select('id, CONCAT(sku, " | ", name) as text')->get_where($this->itemTable, array('id' => $rs['item']))->row();
+                    $rs['text'] = $_item->text;
+                    $arrData[$key] = $rs;
+                }
+
+                foreach ($arrData as $k => $v) {
+                    $result[] = $v;
+                }
+            }
+
+            return $result;
         }
     }
