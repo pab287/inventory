@@ -206,7 +206,7 @@
             return $result;
         }
 
-        function getItemsList() {
+        function getItemsList1() {
             $post = $this->input->post();
 
             $dir = isset($post["order"][0]["dir"]) ? $post["order"][0]["dir"] : "DESC";
@@ -227,22 +227,24 @@
             );
 
             if (!empty($post) && $post) {
-                $this->db->select("items.id, items.sku, items.qty, items.image, 
+                $this->db->select("items.id, items.sku, items.image, 
                                    items.name, items.category_id, items.priority_id, uom.uom_code, 
                                    uom.uom_desc, items.reorder_qty, items.reorder_qty_level, items.beginning_qty, 
                                    items.status, items.min_qty, items.max_qty, 
                                    items.critical_level_percentage, IFNULL(cat.name, 'N/A') category, 
-                                   IFNULL(prio.name, 'N/A') priority, items.updated_at");
+                                   IFNULL(prio.name, 'N/A') priority, items.updated_at,
+                                   (items.critical_level_percentage / 100) as critical_percentage, 
+                                   CAST(((items.critical_level_percentage / 100) * items.min_qty) AS DECIMAL(10, 2)) as in_critical, items.qty");
                 $this->db->join($this->uomTable . " uom", "uom.id = items.unit", "LEFT");
                 $this->db->join("category cat", "cat.id=items.category_id", "LEFT");
                 $this->db->join("priority prio", "prio.id=items.priority_id", "LEFT");
 
                 if($filter == 'minlevel'){
-                    $this->db->where("items.qty >=","min_qty");
+                    $this->db->where("items.qty","min_qty");
                 }
 
                 if($filter == 'reorder'){
-                    $this->db->where("items.qty >=","reorder_qty_level");
+                    $this->db->where("items.qty","reorder_qty_level");
                 }
 
                 if (intval($order_index) === 0) {
@@ -277,7 +279,8 @@
                     if($filter != 'critical'){
                         array_push($data, $item);
                     }else{
-                        $perQty = (intval($item->critical_level_percentage) / 100) * intval($item->min_qty);
+                        $perQty = 0;
+                        $perQty = (floatval($item->critical_level_percentage) / 100) * floatval($item->min_qty);
 
                         if($item->qty > $perQty){
                             array_push($data, $item);
@@ -294,9 +297,102 @@
             return $resultSet;
         }
 
+        function getItemsList(){
+            $post = $this->input->post();
+            $resultSet = array();
+
+            $dir = isset($post["order"][0]["dir"]) ? $post["order"][0]["dir"] : "DESC";
+            $cols = isset($post["columns"]) ? $post["columns"] : [];
+            $order_index = isset($post["order"]) ? $post["order"][0]["column"] : 0;
+            $order = !empty($cols) ? $cols[$order_index]["data"] : "items.id";
+            $draw = (isset($post['draw']) && $post['draw']) ? $post['draw'] : 0;
+            $start = (isset($post["start"]) && $post["start"]) ? $post["start"] : 0;
+            $limit = (isset($post["length"]) && $post["length"]) ? $post["length"] : 0;
+            $searchValue = (isset($post["search"]["value"]) && $post["search"]["value"]) ? $post["search"]["value"] : "";
+            $filter = (isset($post['filtered']) && $post['filtered']) ? $post['filtered'] : "";
+            $searchFields = "CONCAT(items.sku, items.name, IFNULL(cat.name, ''), IFNULL(prio.name, ''), IFNULL(uom.uom_code, ''), IFNULL(uom.uom_desc, ''))";
+
+            $data = $this->getAllItems($searchFields, $searchValue, $order_index, $order, $dir, $limit, $start, $filter);
+            $rowCount = $this->getItemsListCount($searchFields, $searchValue, $filter);
+
+            $resultSet = array(
+                'data' => $data,
+                'recordsTotal' => $rowCount,
+                'recordsFiltered' => $rowCount,
+            );
+
+            return $resultSet;
+        }
+
+        private function getAllItems($searchFields, $searchValue, $order_index, $order, $dir, $limit, $start, $filter){
+            $resultSet = array();
+            $uploads_dir = site_url("uploads/images/stocks");
+
+            $select = "items.id, items.sku, items.image, items.name, items.category_id, items.priority_id, uom.uom_code, uom.uom_desc, items.reorder_qty, items.reorder_qty_level, items.beginning_qty, 
+                    items.status, items.min_qty, items.max_qty, 
+                    items.critical_level_percentage, IFNULL(cat.name, 'N/A') category, 
+                    IFNULL(prio.name, 'N/A') priority, items.updated_at,
+                    (items.critical_level_percentage / 100) as critical_percentage, 
+                    CAST(((items.critical_level_percentage / 100) * items.min_qty) AS DECIMAL(10, 2)) as in_critical, items.qty";
+
+            $this->db->select($select);
+            $this->db->from('items as items');
+            $this->db->join($this->uomTable . " uom", "uom.id = items.unit", "LEFT");
+            $this->db->join("category cat", "cat.id=items.category_id", "LEFT");
+            $this->db->join("priority prio", "prio.id=items.priority_id", "LEFT");
+
+            if($filter == 'minlevel'){
+                $this->db->where("items.qty","min_qty");
+            }
+
+            if($filter == 'reorder'){
+                $this->db->where("items.qty","reorder_qty_level");
+            }
+
+            if($filter == 'critical'){
+                $this->db->where('CAST(items.qty AS DECIMAL(10, 2)) <= CAST(((items.critical_level_percentage / 100) * items.min_qty) AS DECIMAL(10, 2))', NULL, FALSE);
+            }
+
+            $this->db->like($searchFields, $searchValue, "BOTH");
+            $this->db->where("items.status", 1);
+
+            if (intval($order_index) === 0) {
+                $this->db->order_by("items.updated_at", "DESC");
+            } else {
+                $this->db->order_by($order, $dir);
+            }
+
+            if (intval($limit) > 0) {
+                $this->db->limit($limit, $start);
+            }
+
+            $query = $this->db->get();
+
+            if($query->num_rows() > 0){
+                foreach ($query->result() as $item) {
+                    $_qty = $item->qty;
+                    $item->qty = number_format($item->qty, (($item->qty - floor($item->qty)) > 0 ? 2 : 0), ".", ",");
+                    $item->beginning_qty = number_format($item->beginning_qty, (($item->beginning_qty - floor($item->beginning_qty)) > 0 ? 2 : 0), ".", ",");
+                    $item->reorder_qty = number_format($item->reorder_qty, (($item->reorder_qty - floor($item->reorder_qty)) > 0 ? 2 : 0), ".", ",");
+                    $item->min_qty = number_format($item->min_qty, (($item->min_qty - floor($item->min_qty)) > 0 ? 2 : 0), ".", ",");
+                    $item->max_qty = number_format($item->max_qty, (($item->max_qty - floor($item->max_qty)) > 0 ? 2 : 0), ".", ",");
+
+                    $img = !empty($item->image) ? $item->image : "no image.png";
+                    $item->image = "<a class='image-link' href='" . $uploads_dir . '/' . $img . "' data-lightbox='" . $img . "'>
+                                       <img class='image' src='" . $uploads_dir . '/' . $img . "' alt='" . $img . "' width='50px'/>
+                                    </a>";
+
+                    array_push($resultSet, $item);
+                }
+            }
+
+            return $resultSet;
+        }
+
         private function getItemsListCount($searchFields, $searchValue, $filter) {
             $count = 0;
-            $this->db->select("items.id, items.qty, items.min_qty, items.critical_level_percentage");
+            $this->db->select("items.id, items.min_qty, items.critical_level_percentage, (items.critical_level_percentage / 100) as critical_percentage, 
+                        CAST(((items.critical_level_percentage / 100) * items.min_qty) AS DECIMAL(10, 2)) as in_critical, items.qty");
             $this->db->from('items');
             $this->db->join($this->uomTable . " uom", "uom.id = items.unit", "LEFT");
             $this->db->join("category cat", "cat.id = items.category_id", "LEFT");
@@ -304,11 +400,11 @@
             $this->db->like($searchFields, $searchValue, "BOTH");
             
             if($filter == 'minlevel'){
-                $this->db->where("items.qty >=","items.min_qty");
+                $this->db->where("items.qty","items.min_qty");
             }
 
             if($filter == 'reorder'){
-                $this->db->where("qty >=","reorder_qty_level");
+                $this->db->where("items.qty","reorder_qty_level");
             }
 
             $this->db->where("items.status", 1);
@@ -320,10 +416,8 @@
                 $data = array();
                 if($query->num_rows() > 0){
                     foreach($query->result() as $item){
-                        $perQty = 0;
-			            $perQty = ($item->critical_level_percentage / 100) * $item->min_qty;
 
-                        if($item->qty > $perQty){
+                        if(floatval($item->in_critical) <= floatval($item->qty)){
                             array_push($data, $item);
                         }
                     }
@@ -1702,13 +1796,13 @@
 		public function getMinLevelCount(){
 			$this->db->select("id");
 			$this->db->from("items");
-			$this->db->where("qty >=","min_qty");
+			$this->db->where("qty","min_qty");
 			$this->db->where("status",1);
 			$query = $this->db->get();
 			return $query->num_rows();
 		}
 
-		public function getCritLevelCount(){
+		public function getCritLevelCountv1(){
 			$this->db->select("id,qty,min_qty,critical_level_percentage");
 			$this->db->from("items");
 			$this->db->where("status",1);
@@ -1726,10 +1820,32 @@
 			return $actualcount["crit"];
 		}
 
+        public function getCritLevelCount(){
+            $data = array();
+
+			$this->db->select("(critical_level_percentage / 100) as critical_percentage, min_qty, CAST(((critical_level_percentage / 100) * min_qty) AS DECIMAL(10, 2)) as in_critical, qty");
+			$this->db->from("items");
+			$this->db->where("status",1);
+			$query = $this->db->get();
+
+            if($query->num_rows() > 0){
+                foreach($query->result() as $row){
+                    $_qty = 0;
+
+                    if(floatval($row->in_critical) <= floatval($row->qty)){
+                        array_push($data, $row);
+                    }
+                }
+            }
+
+            $inCritical = count($data);
+            return $inCritical;
+		}
+
 		public function getReorderLevelCount(){
 			$this->db->select("id");
 			$this->db->from("items");
-			$this->db->where("qty >=","reorder_qty_level");
+			$this->db->where("qty","reorder_qty_level");
 			$this->db->where("status",1);
 			$query = $this->db->get();
 			return $query->num_rows();
