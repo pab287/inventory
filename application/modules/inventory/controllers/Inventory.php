@@ -671,4 +671,11 @@
 				endforeach;
 			endif;
 		}
+
+        function test(){
+            $data = $this->items_model->getCritLevelCount1();
+            echo '<pre>';
+                var_dump($data);
+            echo '</pre>';
+        }
     }
