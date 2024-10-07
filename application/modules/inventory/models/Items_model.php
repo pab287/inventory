@@ -342,11 +342,13 @@
             $this->db->join("priority prio", "prio.id=items.priority_id", "LEFT");
 
             if($filter == 'minlevel'){
-                $this->db->where("items.qty <=","min_qty");
+                // $this->db->where("items.qty <=","items.min_qty");
+                $this->db->where('CAST(items.qty AS DECIMAL(10,2)) <= CAST(items.min_qty AS DECIMAL(10,2))', NULL, FALSE);
             }
-
+            
             if($filter == 'reorder'){
-                $this->db->where("items.qty <=","reorder_qty_level");
+                // $this->db->where("items.qty <=","items.reorder_qty_level");
+                $this->db->where('CAST(items.qty AS DECIMAL(10,2)) <= CAST(items.reorder_qty_level AS DECIMAL(10,2))', NULL, FALSE);
             }
 
             if($filter == 'critical'){
@@ -400,31 +402,38 @@
             $this->db->like($searchFields, $searchValue, "BOTH");
             
             if($filter == 'minlevel'){
-                $this->db->where("items.qty <=","items.min_qty");
+                // $this->db->where("items.qty <=","items.min_qty");
+                $this->db->where('CAST(items.qty AS DECIMAL(10,2)) <= CAST(items.min_qty AS DECIMAL(10,2))', NULL, FALSE);
             }
 
             if($filter == 'reorder'){
-                $this->db->where("items.qty <=","reorder_qty_level");
+                // $this->db->where("items.qty <=","reorder_qty_level");
+                $this->db->where('CAST(items.qty AS DECIMAL(10,2)) <= CAST(items.reorder_qty_level AS DECIMAL(10,2))', NULL, FALSE);
+            }
+
+            if($filter == 'critical'){
+                $this->db->where('CAST(items.qty AS DECIMAL(10, 2)) <= CAST(((items.critical_level_percentage / 100) * items.min_qty) AS DECIMAL(10, 2))', NULL, FALSE);
             }
 
             $this->db->where("items.status", 1);
             $query = $this->db->get();
+            $count = $query->num_rows();
 
-            if($filter != 'critical'){
-                $count = $query->num_rows();
-            }else{
-                $data = array();
-                if($query->num_rows() > 0){
-                    foreach($query->result() as $item){
+            // if($filter != 'critical'){
+            //     $count = $query->num_rows();
+            // }else{
+            //     $data = array();
+            //     if($query->num_rows() > 0){
+            //         foreach($query->result() as $item){
 
-                        if(floatval($item->in_critical) <= floatval($item->qty)){
-                            array_push($data, $item);
-                        }
-                    }
+            //             if(floatval($item->in_critical) <= floatval($item->qty)){
+            //                 array_push($data, $item);
+            //             }
+            //         }
 
-                    $count = count($data);
-                }
-            }
+            //         $count = count($data);
+            //     }
+            // }
 
             return $count;
 
@@ -1796,7 +1805,8 @@
 		public function getMinLevelCount(){
 			$this->db->select("id");
 			$this->db->from("items");
-			$this->db->where("qty <=","min_qty");
+			// $this->db->where("qty <=","min_qty");
+            $this->db->where('CAST(qty AS DECIMAL(10,2)) <= CAST(min_qty AS DECIMAL(10,2))', NULL, FALSE);
 			$this->db->where("status",1);
 			$query = $this->db->get();
 			return $query->num_rows();
@@ -1826,26 +1836,29 @@
 			$this->db->select("(critical_level_percentage / 100) as critical_percentage, min_qty, CAST(((critical_level_percentage / 100) * min_qty) AS DECIMAL(10, 2)) as in_critical, qty");
 			$this->db->from("items");
 			$this->db->where("status",1);
+            $this->db->where('CAST(qty AS DECIMAL(10, 2)) <= CAST(((critical_level_percentage / 100) * min_qty) AS DECIMAL(10, 2))', NULL, FALSE);
 			$query = $this->db->get();
 
-            if($query->num_rows() > 0){
-                foreach($query->result() as $row){
-                    $_qty = 0;
+            // if($query->num_rows() > 0){
+            //     foreach($query->result() as $row){
+            //         $_qty = 0;
 
-                    if(floatval($row->in_critical) <= floatval($row->qty)){
-                        array_push($data, $row);
-                    }
-                }
-            }
+            //         if(floatval($row->in_critical) <= floatval($row->qty)){
+            //             array_push($data, $row);
+            //         }
+            //     }
+            // }
 
-            $inCritical = count($data);
-            return $inCritical;
+            // $inCritical = count($data);
+            // return $inCritical;
+            return $query->num_rows();
 		}
 
 		public function getReorderLevelCount(){
 			$this->db->select("id");
 			$this->db->from("items");
-			$this->db->where("qty <=","reorder_qty_level");
+            $this->db->where('CAST(qty AS DECIMAL(10,2)) <= CAST(min_qty AS DECIMAL(10,2))', NULL, FALSE);
+			// $this->db->where("qty <=","reorder_qty_level");
 			$this->db->where("status",1);
 			$query = $this->db->get();
 			return $query->num_rows();
