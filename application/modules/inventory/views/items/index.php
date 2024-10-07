@@ -911,7 +911,8 @@
         dom: "Brtlp",
         serverSide: true,
         processing: true,
-		ordering: false,
+		ordering: true,
+        order: [['2', 'desc']],
         ajax: {
             url: "<?php echo base_url("inventory/get_history_list"); ?>",
             type: "post",
@@ -921,14 +922,14 @@
 				d.dates = $("input[name=dates").val();
             }
         }, columns: [
-            {data: "sku"},
-            {data: "name"},
-            {data: "transaction_date"},
-            {data: "reference_no"},
-            {data: "purpose"},
-            {data: "in", class:"text-right"},
-            {data: "out", class:"text-right"},
-            {data: "running_balance", class:"text-right"},
+            {data: "sku", orderable: false },
+            {data: "name", orderable: false },
+            {data: "transaction_date" },
+            {data: "reference_no", orderable: false },
+            {data: "purpose", orderable: false },
+            {data: "in", class:"text-right", orderable: false},
+            {data: "out", class:"text-right", orderable: false},
+            {data: "running_balance", class:"text-right", orderable: false},
         ],
         pageLength: 0,
         paging: false,
