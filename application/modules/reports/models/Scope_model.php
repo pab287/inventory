@@ -61,7 +61,7 @@
                 }
             }
 
-            $this->db->group_by('c.id');
+            $this->db->group_by('a.id');
             $this->db->order_by('a.code', 'ASC');
             $query = $this->db->get();
 
