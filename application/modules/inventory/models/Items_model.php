@@ -342,11 +342,11 @@
             $this->db->join("priority prio", "prio.id=items.priority_id", "LEFT");
 
             if($filter == 'minlevel'){
-                $this->db->where("items.qty","min_qty");
+                $this->db->where("items.qty <=","min_qty");
             }
 
             if($filter == 'reorder'){
-                $this->db->where("items.qty","reorder_qty_level");
+                $this->db->where("items.qty <=","reorder_qty_level");
             }
 
             if($filter == 'critical'){
@@ -400,11 +400,11 @@
             $this->db->like($searchFields, $searchValue, "BOTH");
             
             if($filter == 'minlevel'){
-                $this->db->where("items.qty","items.min_qty");
+                $this->db->where("items.qty <=","items.min_qty");
             }
 
             if($filter == 'reorder'){
-                $this->db->where("items.qty","reorder_qty_level");
+                $this->db->where("items.qty <=","reorder_qty_level");
             }
 
             $this->db->where("items.status", 1);
@@ -1796,7 +1796,7 @@
 		public function getMinLevelCount(){
 			$this->db->select("id");
 			$this->db->from("items");
-			$this->db->where("qty","min_qty");
+			$this->db->where("qty <=","min_qty");
 			$this->db->where("status",1);
 			$query = $this->db->get();
 			return $query->num_rows();
@@ -1845,7 +1845,7 @@
 		public function getReorderLevelCount(){
 			$this->db->select("id");
 			$this->db->from("items");
-			$this->db->where("qty","reorder_qty_level");
+			$this->db->where("qty <=","reorder_qty_level");
 			$this->db->where("status",1);
 			$query = $this->db->get();
 			return $query->num_rows();

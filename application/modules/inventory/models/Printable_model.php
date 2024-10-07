@@ -79,7 +79,7 @@ class Printable_model extends CI_Model{
 			$this->db->join("{$this->itemsTable} b", "b.id = a.item", "left");
 			$this->db->join("{$this->uomTable} c", "c.id = b.unit", "left");
 			$this->db->join($this->scopeTable.' d', 'd.id = a.scope_id', 'left');
-			$this->db->join($this->subScopeTable.' e', 'd.id = a.sub_scope_id', 'left');
+			$this->db->join($this->subScopeTable.' e', 'e.id = a.sub_scope_id', 'left');
 			$this->db->where("a.issuance_id", $id);
 			$query = $this->db->get();
 			
