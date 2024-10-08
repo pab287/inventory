@@ -751,6 +751,22 @@
     </div>
 </div>
 
+<!-- <style>
+    .dt-buttons{
+        display: flex;
+        flex-wrap: wrap;
+        gap: 5px;
+    }
+    .dt-buttons .btnExcelAction{
+        flex: 0 0 5%;
+        max-width: 5%;
+    }
+    .dt-buttons .btnDateRangeAction{
+        flex: 0 0 10%;
+        max-width: 10%;
+    }
+</style> -->
+
 <?php $this->load->view("items/modals/pi_history_modal") ?>
 <?php $this->load->view("items/modals/transaction_details_for_pi_modal") ?>
 <?php $this->load->view("items/modals/transaction_listing_for_pi_modal") ?>
@@ -906,13 +922,13 @@
             });
         });
 
+    var sortHistory = 'ASC';
     var _dtHistoryTable = $("#table-inventory_item_history").DataTable({
         //dom: "rtlp",
-        dom: "Brtlp",
+        dom: "<'row' <'col-md-6 col-lg-6 col-sm-12' B><'col-md-6 col-lg-6 col-sm-12 sort-history text-right'>>rtlp",
         serverSide: true,
         processing: true,
-		ordering: true,
-        order: [['2', 'desc']],
+		ordering: false,
         ajax: {
             url: "<?php echo base_url("inventory/get_history_list"); ?>",
             type: "post",
@@ -920,35 +936,37 @@
             data: function (d) {
                 d.id = history_id;
 				d.dates = $("input[name=dates").val();
+                d.sort = sortHistory;
             }
         }, columns: [
-            {data: "sku", orderable: false },
-            {data: "name", orderable: false },
+            {data: "sku"},
+            {data: "name"},
             {data: "transaction_date" },
-            {data: "reference_no", orderable: false },
-            {data: "purpose", orderable: false },
-            {data: "in", class:"text-right", orderable: false},
-            {data: "out", class:"text-right", orderable: false},
-            {data: "running_balance", class:"text-right", orderable: false},
+            {data: "reference_no"},
+            {data: "purpose"},
+            {data: "in", class:"text-right"},
+            {data: "out", class:"text-right"},
+            {data: "running_balance", class:"text-right"},
         ],
         pageLength: 0,
         paging: false,
 		buttons: [{
-			extend: 'excelHtml5',
-            title: "Transaction History",
-            className: 'btnExcelAction',
-		},
+                extend: 'excelHtml5',
+                title: "Transaction History",
+                className: 'btnExcelAction',
+            },
 			{
                 text: 'Select Dates',
 				className: 'btnDateRangeAction',
                 action: function ( e, dt, node, config ) {
                   $("#modal-history-range").modal("show");
                 }
-            }
+            },
 		],
 		initComplete: function (settings, json) {
 			$(".btnExcelAction").addClass("m-portlet__nav-link btn m-btn--square btn-warning text-white");
 			$(".btnDateRangeAction").addClass("m-portlet__nav-link btn m-btn--square btn-accent text-white");
+            $(".sort-history").append('<button type="button" class="m-portlet__nav-link btn m-btn--square btn-accent text-white btnSortHistory" sty>Sort</button>');
 		},
 		
     });
@@ -1514,6 +1532,7 @@
     $(document).on("click", ".btnHistoryItem", function () {
         $("#modal-history").modal("show");
 
+        sortHistory = 'ASC';
         var id = $(this).attr("data-id");
 		$("#modal-history-range input[name=id]").val(id);
         history_id = id;
@@ -1908,4 +1927,12 @@
 		});
 	}
 
+    $(document).on('click', '.btnSortHistory', function(){
+        if(sortHistory == 'ASC'){
+            sortHistory = 'DESC';
+        }else{
+            sortHistory = 'ASC';
+        }
+        _dtHistoryTable.ajax.reload();
+    });
 </script>
