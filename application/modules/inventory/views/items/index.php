@@ -966,7 +966,7 @@
 		initComplete: function (settings, json) {
 			$(".btnExcelAction").addClass("m-portlet__nav-link btn m-btn--square btn-warning text-white");
 			$(".btnDateRangeAction").addClass("m-portlet__nav-link btn m-btn--square btn-accent text-white");
-            $(".sort-history").append('<button type="button" class="m-portlet__nav-link btn m-btn--square btn-accent text-white btnSortHistory" sty>Sort</button>');
+            $(".sort-history").append('<button type="button" class="m-portlet__nav-link btn m-btn--square btn-accent text-white btnSortHistory"><i id="change-icon" class="la la-sort-amount-desc"></i> Sort</button>');
 		},
 		
     });
@@ -1930,7 +1930,10 @@
     $(document).on('click', '.btnSortHistory', function(){
         if(sortHistory == 'ASC'){
             sortHistory = 'DESC';
+
+            $("#change-icon").removeClass('la-sort-amount-asc').addClass('la-sort-amount-desc');
         }else{
+            $("#change-icon").removeClass('la-sort-amount-desc').addClass('la-sort-amount-asc');
             sortHistory = 'ASC';
         }
         _dtHistoryTable.ajax.reload();
