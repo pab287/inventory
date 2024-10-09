@@ -273,8 +273,9 @@
                         { title: 'Total', data: 'total', defaultContent: "-", width: '10%',
                             render: function(data, type, row, meta){
                                 var num = (data / row.has_sub_scope) * 100;
+                                var total = num == 0 ? num : num.toFixed(2);
 
-                                return parseFloat(num) + '%';
+                                return total + '%';
                             }
                         },
                     ],
