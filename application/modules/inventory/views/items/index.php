@@ -922,7 +922,7 @@
             });
         });
 
-    var sortHistory = 'ASC';
+    var sortHistory = 'DESC';
     var _dtHistoryTable = $("#table-inventory_item_history").DataTable({
         //dom: "rtlp",
         dom: "<'row' <'col-md-6 col-lg-6 col-sm-12' B><'col-md-6 col-lg-6 col-sm-12 sort-history text-right'>>rtlp",
@@ -1532,7 +1532,7 @@
     $(document).on("click", ".btnHistoryItem", function () {
         $("#modal-history").modal("show");
 
-        sortHistory = 'ASC';
+        sortHistory = 'DESC';
         var id = $(this).attr("data-id");
 		$("#modal-history-range input[name=id]").val(id);
         history_id = id;

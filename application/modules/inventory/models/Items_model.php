@@ -1156,7 +1156,7 @@
                 LEFT JOIN physical_inventory_contents ON physical_inventory.id = physical_inventory_contents.pi_id 
                 LEFT JOIN items ON items.id=physical_inventory_contents.item_id 
                 WHERE physical_inventory_contents.item_id = {$post['id']} AND physical_inventory.status = 1 AND physical_inventory_contents.status = 'valid'
-                ORDER BY transaction_date $sort";
+                ORDER BY transaction_date ASC";
 
             $query = $this->db->query($sqlSelect);
 
@@ -1166,8 +1166,40 @@
             $indexes = array();
             if($query->num_rows() > 0){
                 foreach($query->result_array() as $key => $_query){
-                    // not done here
+                    $indexes[$key] = $key;
+                    $data = array();
+                    $string = $_query["reference_no"];
+
+                    if($string[0] == "P"){
+                        $tempQty = $_query["qty"];
+                        $absQty = abs($tempQty);
+                        if(floatval($tempQty) < 0){ $rb = $rb - $absQty; }
+                        else{ $rb = $rb + $absQty; }
+                    }else if($string[0] == "I" || $string[0] == "F"){
+                        $rb = $rb - $_query["qty"];
+                    }else{
+                        $rb = $rb + $_query["qty"];
+                    }
+
+                    $data["running_balance"] = number_format($rb, 2);
+                    $data["id"] = $_query["id"];
+                    $data["transaction_date"] = $_query["transaction_date"];
+                    $data["item"] = $_query["item"];
+                    $data["name"] = $_query["name"];
+                    $data["qty"] = $_query["qty"];
+                    $data["reference_no"] = $_query["reference_no"];
+                    $data["purpose"] = isset($_query["purpose"]) ? $_query["purpose"] : $_query["remarks"] ;
+                    $data["in"] = $string[0] == "R" ? $_query["qty"] : "";
+                    $data["out"] = $string[0] == "I" || $string[0] == "F" ? $_query["qty"] : "";
+                    $data["sku"] = $_query["sku"];
+                    $data["index"] = $key;
+                    
+					$resultarray[] = $data;
                 }
+            }
+
+            if($sort == 'DESC'){
+                array_multisort($indexes, SORT_DESC, $resultarray);
             }
 
             return array("data"=>$resultarray);
