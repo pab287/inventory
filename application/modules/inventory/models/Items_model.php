@@ -1138,25 +1138,52 @@
             $issuance_date = $date ? " AND issuance.issued_date BETWEEN '{$dates[0]}' AND '{$dates[1]}'" : "";
             $receiving_date = $date ? " AND receiving.received_date BETWEEN '{$dates[0]}' AND '{$dates[1]}'" : "";
 
-            $sqlSelect = "SELECT issuance.id, issuance.reference_no, issuance.issued_date as transaction_date, issuance_contents.qty, issuance_contents.item, 
+            if(isset($post["dates"]) && $post["dates"]):
+				$dates = explode(" / ",$post["dates"]);
+
+				$sqlSelect = "SELECT issuance.id, issuance.reference_no, issuance.issued_date as transaction_date, issuance_contents.qty, issuance_contents.item, 
                 issuance_contents.purpose, items.sku,items.name FROM issuance 
                 LEFT JOIN issuance_contents ON issuance.id = issuance_contents.issuance_id 
                 LEFT JOIN items ON items.id=issuance_contents.item 
-                WHERE issuance_contents.item = {$post['id']} AND issuance.status = 1 $issuance_date
+                WHERE issuance_contents.item = {$post['id']} AND issuance.status = 1 AND issuance.issued_date BETWEEN '{$dates[0]}' AND '{$dates[1]}'
                 UNION ALL
                 SELECT receiving.id, receiving.reference_no, receiving.received_date as transaction_date, receiving_contents.qty, receiving_contents.item, 
                 receiving.remarks, items.sku, items.name FROM receiving 
                 LEFT JOIN receiving_contents ON receiving.id = receiving_contents.receiving_id 
                 LEFT JOIN items ON items.id=receiving_contents.item 
-                WHERE receiving_contents.item = {$post['id']} AND receiving.status = 1 $receiving_date
+                WHERE receiving_contents.item = {$post['id']} AND receiving.status = 1 AND receiving.received_date BETWEEN '{$dates[0]}' AND '{$dates[1]}'
                 UNION ALL
                 SELECT physical_inventory.id, physical_inventory.ref_no as reference_no, physical_inventory.date_confirmed as transaction_date, 
                 physical_inventory_contents.variance as qty, physical_inventory_contents.item_id as item, physical_inventory_contents.moving_variance, 
                 items.sku, items.name FROM physical_inventory 
-                LEFT JOIN physical_inventory_contents ON physical_inventory.id = physical_inventory_contents.pi_id 
-                LEFT JOIN items ON items.id=physical_inventory_contents.item_id 
+                LEFT JOIN physical_inventory_contents ON physical_inventory.id = physical_inventory_contents.pi_id
+                LEFT JOIN items ON items.id=physical_inventory_contents.item_id
                 WHERE physical_inventory_contents.item_id = {$post['id']} AND physical_inventory.status = 1 AND physical_inventory_contents.status = 'valid'
                 ORDER BY transaction_date ASC";
+
+			else:
+
+				$sqlSelect = "SELECT issuance.id, issuance.reference_no, issuance.issued_date as transaction_date, issuance_contents.qty, issuance_contents.item, 
+                issuance_contents.purpose, items.sku,items.name FROM issuance 
+                LEFT JOIN issuance_contents ON issuance.id = issuance_contents.issuance_id 
+                LEFT JOIN items ON items.id=issuance_contents.item 
+                WHERE issuance_contents.item = {$post['id']} AND issuance.status = 1 
+                UNION ALL
+                SELECT receiving.id, receiving.reference_no, receiving.received_date as transaction_date, receiving_contents.qty, receiving_contents.item, 
+                receiving.remarks, items.sku, items.name FROM receiving 
+                LEFT JOIN receiving_contents ON receiving.id = receiving_contents.receiving_id 
+                LEFT JOIN items ON items.id=receiving_contents.item 
+                WHERE receiving_contents.item = {$post['id']} AND receiving.status = 1
+                UNION ALL
+                SELECT physical_inventory.id, physical_inventory.ref_no as reference_no, physical_inventory.date_confirmed as transaction_date, 
+                physical_inventory_contents.variance as qty, physical_inventory_contents.item_id as item, physical_inventory_contents.moving_variance, 
+                items.sku, items.name FROM physical_inventory 
+                LEFT JOIN physical_inventory_contents ON physical_inventory.id = physical_inventory_contents.pi_id
+                LEFT JOIN items ON items.id=physical_inventory_contents.item_id
+                WHERE physical_inventory_contents.item_id = {$post['id']} AND physical_inventory.status = 1 AND physical_inventory_contents.status = 'valid'
+                ORDER BY transaction_date ASC";
+
+			endif;
 
             $query = $this->db->query($sqlSelect);
 
