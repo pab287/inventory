@@ -131,7 +131,7 @@
             $userData = $this->session->userdata();
 
             $resultarray = array();
-            $query = $this->db->query("SELECT issuance_contents_temp.id,issuance_contents_temp.qty,issuance_contents_temp.purpose,items.name,items.sku,uom.uom_code, scope_of_work.code as scope, scope_of_work_sub.code as sub_scope FROM ((issuance_contents_temp INNER JOIN items ON issuance_contents_temp.item = items.id) LEFT JOIN uom ON uom.id = items.unit) LEFT JOIN scope_of_work on scope_of_work.id = issuance_contents_temp.scope_id LEFT JOIN scope_of_work_sub on scope_of_work_sub.id = issuance_contents_temp.sub_scope_id WHERE issuance_contents_temp.logged_id = {$userData["logged_in"]["id"]} AND items.default_as_fuel != 1");
+            $query = $this->db->query("SELECT issuance_contents_temp.id,issuance_contents_temp.qty,issuance_contents_temp.purpose,items.name,items.sku,uom.uom_code, scope_of_work.code as scope, scope_of_work_sub.code as sub_scope FROM ((issuance_contents_temp INNER JOIN items ON issuance_contents_temp.item = items.id) LEFT JOIN uom ON uom.id = items.unit) LEFT JOIN scope_of_work on scope_of_work.id = issuance_contents_temp.scope_id LEFT JOIN scope_of_work_sub on scope_of_work_sub.id = issuance_contents_temp.sub_scope_id WHERE issuance_contents_temp.logged_id = {$userData["logged_in"]["id"]} AND (items.default_as_fuel != '1' OR ISNULL(items.default_as_fuel) = TRUE)");
 
             if ($query) {
                 foreach ($query->result_array() as $_query) {
