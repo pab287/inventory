@@ -2023,4 +2023,11 @@
 
         return result;
     }
+
+    $(document).on('click', '#inventory_item-new', function(){
+        $('#form-item-new').trigger('reset');
+        $("#unit-collection").val('').trigger('change');
+        $("#category-collection").val('').trigger('change');
+        $("#priority-collection").val('').trigger('change');
+    });
 </script>
