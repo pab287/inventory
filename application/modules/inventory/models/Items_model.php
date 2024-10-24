@@ -333,7 +333,7 @@
                     items.critical_level_percentage, IFNULL(cat.name, 'N/A') category, 
                     IFNULL(prio.name, 'N/A') priority, items.updated_at,
                     (items.critical_level_percentage / 100) as critical_percentage, 
-                    CAST(((items.critical_level_percentage / 100) * items.min_qty) AS DECIMAL(10, 2)) as in_critical, items.qty";
+                    CAST(((items.critical_level_percentage / 100) * items.min_qty) AS DECIMAL(10, 2)) as in_critical, items.qty, items.inventory_sku";
 
             $this->db->select($select);
             $this->db->from('items as items');
@@ -571,7 +571,7 @@
         function getArchivedList() {
             $post = $this->input->post();
             if ($post) {
-                $columns = array("items.id", "items.sku", "items.qty", "items.name", "uom.uom_desc", "items.reorder_qty", "items.beginning_qty", "items.status", "items.archive_by", "items.archive_date");
+                $columns = array("items.id", "items.sku", "items.inventory_sku", "items.qty", "items.name", "uom.uom_desc", "items.reorder_qty", "items.beginning_qty", "items.status", "items.archive_by", "items.archive_date");
                 $dir = $post["order"][0]["dir"];
                 $order = $columns[$post["order"][0]["column"]];
                 $draw = (isset($post['draw']) && $post['draw']) ? $post['draw'] : 0;
@@ -615,6 +615,7 @@
 
                         $nestedData['id'] = $pst->id;
                         $nestedData['sku'] = $pst->sku;
+                        $nestedData['inventory_sku'] = $pst->inventory_sku;
                         $nestedData['name'] = $pst->name;
                         $nestedData['archived_by'] = $displayName;
                         $nestedData['archived_date'] = date("F d, Y h:i:s", strtotime($pst->archive_date));
@@ -655,6 +656,7 @@
 
 					$row["id"] = $_query["id"];
 					$row["sku"] = $_query["sku"];
+                    $row["inventory_sku"] = $_query["inventory_sku"];
 					$row["name"] = $_query["name"];
 					$row["created_at"] = $_query["created_at"];
 					$row["created_by"] = $displayName;
@@ -867,6 +869,7 @@
                         $data["id"] = $_getItemCollection["id"];
                         $data["name"] = strtoupper($_getItemCollection["name"]);
                         $data["sku"] = strtoupper($_getItemCollection["sku"]);
+                        $data["inventory_sku"] = strtoupper($_getItemCollection["inventory_sku"]);
                         $data["beginning_qty"] = $_getItemCollection["beginning_qty"];
                         $data["uom_code"] = $this->getUom($_getItemCollection["unit"]);
                         $data["inventoryIn"] = number_format(floatval($inventoryIn["in"]), 2, ".", ",");
@@ -2081,6 +2084,11 @@
 
 			return $resultset;
 		}
+
+        function checkDuplicateInventorySku($sku) {
+            $this->db->where("inventory_sku", $sku);
+            return $this->db->get("items")->row();
+        }
     }
 
 	

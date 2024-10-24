@@ -672,10 +672,8 @@
 			endif;
 		}
 
-        function test(){
-            $data = $this->items_model->getCritLevelCount1();
-            echo '<pre>';
-                var_dump($data);
-            echo '</pre>';
+        function check_duplicate_inventory_sku() {
+            $sku = $this->input->post('sku');
+            echo json_encode($this->items_model->checkDuplicateInventorySku($sku));
         }
     }

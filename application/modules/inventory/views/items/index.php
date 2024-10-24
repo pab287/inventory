@@ -71,6 +71,7 @@
                                 <th>Updated At</th>
                                 <th>Image</th>
                                 <th>Stock Code</th>
+                                <th>Inventory Code</th>
                                 <th>Item Description</th>
                                 <th>Category</th>
                                 <th>Priority</th>
@@ -109,6 +110,10 @@
                     <div class="form-group">
                         <label class="form-control-label">Stock Code</label>
                         <input type="text" name="sku" class="form-control" data-validation="required" autocomplete="off">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-control-label">Inventory Code</label>
+                        <input type="text" name="inventory_sku" class="form-control" data-validation="required" autocomplete="off">
                     </div>
                     <div class="form-group">
                         <label class="form-control-label">Item Description</label>
@@ -283,6 +288,10 @@
                                v-model="item_update.sku">
                     </div>
                     <div class="form-group">
+                        <label class="form-control-label">Inventory Code</label>
+                        <input type="text" name="inventory_sku" class="form-control" data-validation="required" v-model="item_update.inventory_sku">
+                    </div>
+                    <div class="form-group">
                         <label class="form-control-label">
                             Unit
                         </label>
@@ -379,13 +388,18 @@
                 <form id="frm-reorder_qty">
                     <table class="table table-striped table-bordered" id="table-reorder_qty" style="width: 100%;">
                         <col width="20%">
-                        <col width="35%">
                         <col width="20%">
+                        <col width="25%">
+                        <col width="15%">
+                        <col width="15%">
+                        <!-- <col width="35%">
                         <col width="20%">
+                        <col width="20%"> -->
                         <col width="5%">
                         <thead>
                         <tr>
                             <th>Stock Code</th>
+                            <th>Inventory Code</th>
                             <th>Item Description</th>
                             <th>Current Re-order</th>
                             <th>Needed Re-order</th>
@@ -424,13 +438,18 @@
                 <form id="frm-beginning_qty">
                     <table class="table table-striped table-bordered" id="table-beginning_qty" style="width: 100%;">
                         <col width="20%">
-                        <col width="35%">
+                        <col width="15%">
+                        <col width="24%">
+                        <col width="13%">
+                        <col width="13%">
+                        <!-- <col width="35%">
                         <col width="20%">
-                        <col width="20%">
+                        <col width="20%"> -->
                         <col width="5%">
                         <thead>
                         <tr>
                             <th>Stock Code</th>
+                            <th>Inventory Code</th>
                             <th>Item Description</th>
                             <th>Current Beg. Balance</th>
                             <th>Needed Beg. Balance</th>
@@ -558,6 +577,7 @@
                     <thead>
                     <tr>
                         <th>Stock Code</th>
+                        <th>Inventory Code</th>
                         <th>Item Description</th>
                         <th>Archived By</th>
                         <th>Date Archived</th>
@@ -679,6 +699,7 @@
                     <thead>
                     <tr>
                         <th>Stock Code</th>
+                        <th>Inventory Code</th>
                         <th>Item Description</th>
                         <th>Date Added</th>
                         <th>Added By</th>
@@ -790,8 +811,6 @@
     var _modalItemArchive = $("#modal-inventory_item-archive");
     var filteredNotif = '<?=isset($q) && $q ? $q : '' ?>';
 
-    console.log(filteredNotif);
-
     $('body').tooltip({
         selector: '[data-toggle="m-tooltip"]'
     });
@@ -809,6 +828,7 @@
         },
         columns: [
             {data: "sku"},
+            {data: "inventory_sku"},
             {data: "name"},
             {data: "created_at"},
             {data: "created_by"},
@@ -824,6 +844,11 @@
         ordering: false,
         columns: [
             {data: "sku"},
+            {data: "inventory_sku",
+                render: function(data){
+                    return data ? data : ' --- ';
+                }
+            },
             {data: "name"},
             {data: "current_qty", className: "text-center"},
             {data: "needed_qty", className: "text-center"},
@@ -836,6 +861,11 @@
         ordering: false,
         columns: [
             {data: "sku"},
+            {data: "inventory_sku",
+                render: function(data){
+                    return data ? data : ' --- ';
+                }
+            },
             {data: "name"},
             {data: "current_qty", className: "text-center"},
             {data: "needed_qty", className: "text-center"},
@@ -857,6 +887,11 @@
             global: false
         }, columns: [
             {data: "sku", width: "10%"},
+            {data: "inventory_sku", width: "10%",
+                render: function(data){
+                    return data ? data : ' --- ';
+                }
+            },
             {data: "name"},
             {data: "archived_by", width: "20%"},
             {data: "archived_date", width: "20%"},
@@ -990,6 +1025,11 @@
             {data: "updated_at", visible: false},
             {data: "image", orderable: false},
             {data: "sku"},
+            {data: 'inventory_sku',
+                render: function(data){
+                    return data ? data : ' --- ';
+                }
+            },
             {data: "name"},
             {data: "category"},
             {data: "priority"},
@@ -1938,4 +1978,49 @@
         }
         _dtHistoryTable.ajax.reload();
     });
+
+    $("#form-item-new [name='inventory_sku']")
+        .on("blur", function () {
+            const sku = $(this).val();
+            checkDuplicateInventory(sku)
+                .then((response) => {
+                    if (response) {
+                        const isArchived = parseInt(response.status) === 0;
+                        const msg = isArchived ? `<p class="m--font-bolder" style="font-size: 16px;">AN ITEM WITH SKU:
+                                                <span class="m--font-boldest">${sku}</span>
+                                                    ALREADY EXISTS BUT CURRENTLY IN<span class="m--font-boldest"> ARCHIVE.
+                                                </span> WOULD YOU LIKE TO RESTORE IT?
+                                              </p>` :
+                            `<p class="m--font-bolder" style="font-size: 16px;">AN ITEM WITH SKU:
+                            <span class="m--font-boldest">${sku}</span> ALREADY EXISTS.</p>`;
+                        const tmpModal = $("#inventory-template-modal");
+                        $(".modal-title", tmpModal).html(`DUPLICATED INVENTORY SKU`);
+                        $(".modal-body", tmpModal).html(msg);
+
+                        if (isArchived) {
+                            $("#frm-template", tmpModal).attr("action", base_url + 'inventory/restore_item/' + response.id);
+                            $("#frm-template", tmpModal).attr("data-view", "new-item");
+                            $(".confirm", tmpModal).html(`YES`).show();
+                            $(".cancel", tmpModal).html(`NO`);
+                        } else {
+                            $("#frm-template", tmpModal).removeAttr("action");
+                            $(".confirm", tmpModal).hide();
+                            $(".cancel", tmpModal).html(`OKAY, GOT IT.`);
+                        }
+                        tmpModal.modal("show");
+                    }
+                });
+        });
+
+    async function checkDuplicateInventory(sku){
+        const result = await $.ajax({
+            global: false,
+            url: `${base_url + 'inventory/check_duplicate_inventory_sku'}`,
+            type: "POST",
+            data: {sku},
+            dataType: "JSON"
+        });
+
+        return result;
+    }
 </script>
