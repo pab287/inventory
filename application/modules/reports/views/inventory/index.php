@@ -100,7 +100,7 @@
         }, columns: [
             {data: "sku", width: "15%"},
             {data: "inventory_sku", width: "15%"},
-            // {data: "name", width: "30%"},
+            {data: "name", width: "30%"},
             {data: "uom_code", width: "10%"},
             {data: "balance_forwarded", width: "10%", className: "text-right"},
             {data: "inventoryIn", width: "10%", className: "text-right"},
