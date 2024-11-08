@@ -4,12 +4,24 @@
 
         function __construct(){
             parent::__construct();
+
+            $this->load->model("core/Sync_model", 'sync');
         }
 
         function check_sync($hash){
             $date = date('Ymd');
             $access = "direct_access-$date";
 
-            return MD5($access) == $hash ? true : false;
+            $response = MD5($access) == $hash ? true : false;
+            $data = array();
+
+            echo json_encode(array('response' => $response));
+        }
+
+        function get_company_items(){
+            $data = $this->sync->get_all_data();
+            $this->output
+            ->set_content_type('json')
+            ->set_output(json_encode($data));
         }
     }
