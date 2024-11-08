@@ -6,6 +6,8 @@
             parent::__construct();
 
             $this->load->model("core/Sync_model", 'sync');
+
+            date_default_timezone_set('Asia/Manila');
         }
 
         function check_sync($hash){
