@@ -12,7 +12,7 @@
         function get_all_data(){
             $resultset = array();
 
-            $this->db->select('a.id, a.name, a.sku, a.inventory_sku, a.qty, b.name as category_name');
+            $this->db->select('a.id, a.name, a.sku, a.inventory_sku, a.qty, b.name as category_name, a.image');
             $this->db->from($this->itemTable.' as a');
             $this->db->join($this->categoryTable.' as b', 'b.id = a.category_id', 'LEFT');
             $this->db->where('a.status', 1);
@@ -29,6 +29,7 @@
                     $rs->in = $_data['in'];
                     $rs->out = $_data['out'];
                     $rs->running_balance = $_data['rb'];
+                    $rs->image = realpath("uploads/images/stocks/$rs->image");
 
                     $arrData[$key] = $rs;
                 }

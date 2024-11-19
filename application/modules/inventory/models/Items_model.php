@@ -31,7 +31,13 @@
 
         function addInventoryItems() {
             $post = $this->input->post();
-            $uploads_dir = realpath('./uploads/images/stocks');
+
+            if(!file_exists('uploads/images/stocks')){
+                mkdir('uploads/images/stocks', 0777, true);
+            }
+
+            $uploads_dir = realpath('uploads/images/stocks');
+            // $uploads_dir = realpath('./uploads/images/stocks');
 
             $trailAction = "ADDED NEW ITEM ";
             $ctr = 1;
@@ -113,7 +119,13 @@
                 $ctr++;
             }
 
-            $uploads_dir = realpath('./uploads/images/stocks');
+            if(!file_exists('uploads/images/stocks')){
+                mkdir('uploads/images/stocks', 0777, true);
+            }
+
+            $uploads_dir = realpath('uploads/images/stocks');
+            // $uploads_dir = realpath('./uploads/images/stocks');
+
             $post['image'] = $_FILES['image']['name'];
 
             if (isset($post["id"]) && $post["id"]) {
@@ -832,7 +844,6 @@
             $post = $this->input->post();
             $resultarray = array();
             $getItemCollection = $this->crud->getCollection(array("status" => 1), "items");
-
             if (isset($post["date_range"]) && $post["date_range"]) {
                 $dates = $post["date_range"];
                 if ($getItemCollection) {
