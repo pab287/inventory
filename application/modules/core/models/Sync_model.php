@@ -23,13 +23,21 @@
 
             if($query->num_rows() > 0){
                 foreach($query->result() as $key => $rs){
-                    
+                    $temp_path = realpath("uploads/images/stocks/$rs->image");
+                    $img = null;
+
                     $_data = $this->getRunningBalance($rs->id);
                     
                     $rs->in = $_data['in'];
                     $rs->out = $_data['out'];
                     $rs->running_balance = $_data['rb'];
-                    $rs->image = realpath("uploads/images/stocks/$rs->image");
+
+                    if(file_exists($temp_path)){
+                        $img = base_url("uploads/images/stocks/$rs->image");
+                    }
+                    
+                    $rs->image = $rs->image;
+                    $rs->image_path = $img;
 
                     $arrData[$key] = $rs;
                 }
