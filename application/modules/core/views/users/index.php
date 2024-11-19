@@ -18,7 +18,7 @@
 				</div>
 				<div class="m-portlet__body">
 					<div class="m-form m-form--label-align-right m--margin-top-20 m--margin-bottom-30">
-                        <div class="row align-items-center">
+						<div class="row align-items-center">
                             <div class="col-xl-8 order-2 order-xl-1">
                                 <div class="form-group m-form__group row align-items-center">
                                     <div class="col-md-12">
@@ -34,7 +34,19 @@
                                     </div>
                                 </div>
                             </div>
-						</div>
+                            <div class="col-xl-4 order-1 order-xl-2 m--align-right">
+                                <div class="m-input-icon m-input-icon--left" style="border: 1px solid #c3c3c3;">
+                                    <input type="text" class="form-control m-input m-input--solid" placeholder="Search..." id="generalSearch">
+                                    <span class="m-input-icon__icon m-input-icon__icon--left">
+                                        <span>
+                                            <i class="la la-search"></i>
+                                        </span>
+                                    </span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
 					<!--begin: Datatable -->
 						<div class="m_datatable m-datatable m-datatable--default m-datatable--loaded m-datatable--scroll">
 							<table class="table table-striped table-bordered" id="table-users" width="100%">
@@ -133,7 +145,8 @@ var _modalAssignRole = $("#modal-user_role-assign");
 var _currentActions = <?php echo json_encode($actions); ?>;
 var _csrf_token = "<?php echo $this->security->get_csrf_token_name(); ?>";
 var _csrf_hash = "<?php echo $this->security->get_csrf_hash(); ?>";
-	
+var search_val = "";
+
 $("#select2_employee").select2({
     placeholder: 'SELECT AN OPTION',
     width: '100%',
@@ -164,11 +177,17 @@ var _dtUsers = $("#table-users").DataTable({
 	paging: false,
 	serverSide: true,
 	processing: true,
+	searching: false,
 	ajax: {
 		url: "<?php echo base_url("core/users/get_user_list"); ?>",
 		type: "post",
 		dataType: "json",
-		data: {  _csrf_token : _csrf_hash },
+		global: false,
+		data: function (d) {
+            d.csrf_token = _csrf_hash;
+            d.search['value'] = search_val;
+            return d;
+        },
 		dataFilter: function(response){
 			var _result = JSON.parse(response);
 			var _data = _result.data;
@@ -283,7 +302,8 @@ jQuery(document).on("click", "#modal-user_role-assign #form-users-assign .btn-su
 				if(json.response){
 					toastr.success(json.message, "Assign User Role", 5000);
 					$(_modalAssignRole).modal("hide");
-					setTimeout(function(){ window.location.reload(); }, 1000);
+					_dtUsers.ajax.reload(null, false);
+					/*** setTimeout(function(){ window.location.reload(); }, 1000); ***/
 				}else{
 					toastr.error(json.message, "Assign User Role",  5000);
 				}
@@ -336,6 +356,11 @@ function open_user() {
         },
     });
 }
+
+$('#generalSearch').donetyping(function (callback) {
+    search_val = $(this).val();
+    _dtUsers.ajax.reload(null, false);
+});
 
 </script>
 <!--end::Modal-->
