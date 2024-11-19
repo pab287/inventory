@@ -32,11 +32,13 @@
                     $rs->out = $_data['out'];
                     $rs->running_balance = $_data['rb'];
 
-                    if(file_exists($temp_path)){
-                        $img = base_url("uploads/images/stocks/$rs->image");
+                    if(!empty($rs->image) && $rs->image){
+                        if(file_exists($temp_path)){
+                            $img = base_url("uploads/images/stocks/$rs->image");
+                        }
                     }
                     
-                    $rs->image = $rs->image;
+                    $rs->image = $rs->image ? $rs->image : NULL;
                     $rs->image_path = $img;
 
                     $arrData[$key] = $rs;
