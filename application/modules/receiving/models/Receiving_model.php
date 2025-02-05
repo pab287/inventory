@@ -120,33 +120,35 @@
             $userData = $this->session->userdata();
             $resultarray = array();
             $query = $this->db->query("SELECT 
-                                           receiving_contents_temp.id, 
-                                           receiving_contents_temp.qty, 
-                                           FORMAT(receiving_contents_temp.unit_price,2) as unit_price,
-                                           items.name,
-                                           items.sku,
-                                           uom.uom_code,
-                                           receiving_contents_temp.pi_contents_id
-                                        FROM ((receiving_contents_temp INNER JOIN items ON receiving_contents_temp.item = items.id) 
-                                        LEFT JOIN uom ON uom.id = items.unit) 
-                                        WHERE receiving_contents_temp.logged_id = {$userData["logged_in"]["id"]}");
+                receiving_contents_temp.id, 
+                receiving_contents_temp.qty, 
+                FORMAT(receiving_contents_temp.unit_price,2) as unit_price,
+                items.name,
+                items.sku,
+                uom.uom_code,
+                receiving_contents_temp.pi_contents_id,
+                receiving_contents_temp.expiration_date
+            FROM ((receiving_contents_temp INNER JOIN items ON receiving_contents_temp.item = items.id) 
+            LEFT JOIN uom ON uom.id = items.unit) 
+            WHERE receiving_contents_temp.logged_id = {$userData["logged_in"]["id"]}");
 
             if ($query) {
                 foreach ($query->result_array() as $_query) {
                     $data = array();
                     $data[] = strtoupper($_query["sku"]);
+                    $data[] = $_query["expiration_date"] ? date('Y/m/d', strtotime($_query["expiration_date"])) : ' No Expiration Date.';
                     $data[] = strtoupper($_query["name"]);
                     $data[] = strtoupper($_query["uom_code"]);
                     $data[] = $_query["qty"];
                     $data[] = strtoupper($_query["unit_price"]);
                     $data[] = "<button type='button' data-toggle='modal' 
                                         data-target='#_modalItemEdit' 
-                                        class='btn btn-default m-btn m-btn--hover-accent m-btn--icon m-btn--icon-only m-btn--pill btnEditItem' 
+                                        class='btn btn-default m-btn m-btn--hover-accent m-btn--icon m-btn--icon-only m-btn--pill btnEdit btnEditItem' 
                                         data-id='" . $_query["id"] . "' data-pi-contents-id='" . $_query["pi_contents_id"] . "'>
                                             <i class='la la-edit'></i>
                                </button> 
                                <button type='button' 
-                                        class='btn btn-default m-btn m-btn--hover-danger m-btn--icon m-btn--icon-only m-btn--pill btnRemoveItem' 
+                                        class='btn btn-default m-btn m-btn--hover-danger m-btn--icon m-btn--icon-only m-btn--pill btnDelete btnRemoveItem' 
                                         data-id='" . $_query["id"] . "'>
                                             <i class='la la-trash'></i>
                                </button>";
@@ -221,13 +223,13 @@
             $getContentTemp = $this->db->get_where('receiving_contents_temp', array("logged_id" => $userData["logged_in"]["id"]));
             $_receivingContentTemp = $getContentTemp->row_array();
             
-
             if ($query) {
                 foreach ($getContentTemp->result_array() as $_getContentTemp) {
                     $this->db->insert("receiving_contents", array(
                             'receiving_id' => $receiving_id,
                             "item" => $_getContentTemp["item"],
                             "qty" => $_getContentTemp["qty"],
+                            "expiration_date" => $_getContentTemp["expiration_date"] ? date("Y/m/d", strtotime($_getContentTemp["expiration_date"])) : null,
                             "unit_price" => $_getContentTemp["unit_price"],
                             "pi_contents_id" => $_getContentTemp["pi_contents_id"],
                     ));
@@ -344,6 +346,120 @@
 
         function addReceivingContentTemp() {
             $userData = $this->session->userdata();
+            $resultArray = array();
+            $postData = $this->input->post();
+            $postData["logged_id"] = $userData["logged_in"]["id"];
+            $usePositiveVariance = isset($postData["cb_positive_variance_input"]) ? 1 : 0;
+
+            if (isset($postData["expiration_date"]) && $postData["expiration_date"]) {
+                if ($this->checkItemIfSelected($postData["item"], $postData["expiration_date"], $postData['unit_price'])) {
+                    $data = array(
+                        "item" => $postData["item"],
+                        "qty" => $postData["qty"],
+                        "expiration_date" => $postData["expiration_date"] ? date("Y-m-d", strtotime($postData["expiration_date"])) : null,
+                        "unit_price" => $postData["unit_price"],
+                        "logged_id" => $postData["logged_id"],
+                    );
+
+                    if (!empty($postData["pi_contents_id"]) && $usePositiveVariance) {
+                        $data["pi_contents_id"] = $postData["pi_contents_id"];
+                    }
+
+                    $query = $this->crud->insert($data, "receiving_contents_temp");
+
+                    if ($query) {
+                        $update = true;
+                        $quantity = $postData["qty"];
+                        if ($usePositiveVariance) {
+                            $this->db->set("moving_variance", "moving_variance - $quantity", FALSE);
+                            $this->db->where("id", $postData["pi_contents_id"]);
+                            $update = $this->db->update("physical_inventory_contents");
+                        }
+
+                        if ($update) {
+                            $resultArray["toastr_msg"] = "Item successfully added.";
+                            $resultArray["status"] = true;
+                        } else {
+                            $resultArray["toastr_msg"] = "Error received item.";
+                            $resultArray["status"] = false;
+                        }
+                    }
+                } else {
+                    $this->db->select("qty, id");
+                    $getTemp = $this->db->get_where("receiving_contents_temp", array("item" => $postData["item"], "expiration_date" => date("Y-m-d", strtotime($postData["expiration_date"]))))->row();
+
+                    $quantity = !empty($getTemp) ? $getTemp->qty + $postData["qty"] : $postData["qty"];
+                    $data = array("qty" => $quantity);
+
+                    $this->db->where("id", $getTemp->id);
+                    $query = $this->db->update("receiving_contents_temp", $data);
+
+                    if ($query) {
+                        if (!empty($postData["pi_contents_id"]) && $usePositiveVariance) {
+                            $data["pi_contents_id"] = $postData["pi_contents_id"];
+                        }
+
+                        $update = true;
+                        $quantity = $postData["qty"];
+                        if ($usePositiveVariance) {
+                            $this->db->set("moving_variance", "moving_variance - $quantity", FALSE);
+                            $this->db->where("id", $postData["pi_contents_id"]);
+                            $update = $this->db->update("physical_inventory_contents");
+                        }
+
+                        $resultArray["status"] = true;
+                        $resultArray["toastr_msg"] = "Item was successfully updated.";
+                    } else {
+                        $resultArray["status"] = false;
+                        $resultArray["toastr_msg"] = "Item failed to update";
+                    }
+                }
+            } else {
+                if ($this->checkItemIfSelected($postData["item"])) {
+                    $data = array(
+                        "item" => $postData["item"],
+                        "qty" => $postData["qty"],
+                        "unit_price" => $postData["unit_price"],
+                        "logged_id" => $postData["logged_id"],
+                    );
+
+                    if (!empty($postData["pi_contents_id"]) && $usePositiveVariance) {
+                        $data["pi_contents_id"] = $postData["pi_contents_id"];
+                    }
+
+                    $query = $this->crud->insert($data, "receiving_contents_temp");
+
+                    if ($query) {
+                        $update = true;
+                        $quantity = $postData["qty"];
+                        if ($usePositiveVariance) {
+                            $this->db->set("moving_variance", "moving_variance - $quantity", FALSE);
+                            $this->db->where("id", $postData["pi_contents_id"]);
+                            $update = $this->db->update("physical_inventory_contents");
+                        }
+
+                        if ($update) {
+                            $resultArray["toastr_msg"] = "Item successfully added.";
+                            $resultArray["status"] = true;
+                        } else {
+                            $resultArray["toastr_msg"] = "Error received item.";
+                            $resultArray["status"] = false;
+                        }
+                    } else {
+                        $resultArray["status"] = false;
+                        $resultArray["toastr_msg"] = "Error received item.";
+                    }
+                } else {
+                    $resultArray["status"] = false;
+                    $resultArray["toastr_msg"] = "Item already selected!";
+                }
+            }
+
+            return $resultArray;
+        }
+
+        function addReceivingContentTempv1() {
+            $userData = $this->session->userdata();
             $resultarray = array();
             $post = $this->input->post();
             $post["logged_id"] = $userData["logged_in"]["id"];
@@ -418,12 +534,16 @@
             return $resultarray;
         }
 
-        function checkItemifSelected($item = NULL) {
+        function checkItemifSelected($item = NULL, $date = NULL, $unit = NULL) {
             if ($item) {
-                $query = $this->db->query("SELECT * FROM receiving_contents_temp WHERE item = {$item}");
+
+                $_where = $date ? " AND unit_price = '{$unit}'" : "";
+                $_date = $date ? " AND DATE(expiration_date) = {$date}" : " AND expiration_date IS NULL";
+
+                $query = $this->db->query("SELECT * FROM receiving_contents_temp WHERE item = {$item} {$_date} {$_where}");
+
                 return $query->num_rows() == 0 ? true : false;
             }
-
         }
 
         function removeItemContentTemp() {

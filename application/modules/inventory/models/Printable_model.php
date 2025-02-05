@@ -35,7 +35,7 @@ class Printable_model extends CI_Model{
 	
 	function getReceivingItemById($id=null){
 		if($id){
-			$this->db->select("a.qty,FORMAT(a.unit_price,2) as unit_price, b.name, b.sku, c.uom_code");
+			$this->db->select("a.qty,FORMAT(a.unit_price,2) as unit_price, b.name, b.sku, c.uom_code, a.expiration_date");
 			$this->db->from("{$this->receivingContentTable} a");
 			$this->db->join("{$this->itemsTable} b", "b.id = a.item", "left");
 			$this->db->join("{$this->uomTable} c", "c.id = b.unit", "left");

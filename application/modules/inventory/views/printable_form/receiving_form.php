@@ -199,6 +199,7 @@
                         <col width="*"> -->
                         <thead>
                         <th align="left">Stock Code</th>
+                        <th align="center">Expiration</th>
                         <th align="center">Unit</th>
                         <th align="center">Item Description</th>
                         <th align="center">Qty</th>
@@ -212,6 +213,7 @@
                                 $total = $total + $amount; ?>
                                 <tr>
                                     <td><?php echo (isset($data->sku) && $data->sku) ? strtoupper($data->sku) : ""; ?></td>
+                                    <td align="right"><?php echo (isset($data->expiration_date) && $data->expiration_date) ? date("m/d/Y", strtotime($data->expiration_date)) : "No Expiration"; ?></td>
                                     <td align="center"><?php echo (isset($data->uom_code) && $data->uom_code) ? strtoupper($data->uom_code) : ""; ?></td>
                                     <td><?php echo (isset($data->name) && $data->name) ? strtoupper($data->name) : ""; ?></td>
                                     <td align="center"><?php echo (isset($data->qty) && $data->qty) ? $data->qty : ""; ?></td>
@@ -226,12 +228,6 @@
                                 <td>&nbsp;</td>
                                 <td>&nbsp;</td>
                                 <td>&nbsp;</td>
-                            </tr>
-                            <tr>
-                                <td>&nbsp;</td>
-                                <td>&nbsp;</td>
-                                <td>&nbsp;</td>
-                                <td>&nbsp;</td>
                                 <td>&nbsp;</td>
                             </tr>
                             <tr>
@@ -240,6 +236,15 @@
                                 <td>&nbsp;</td>
                                 <td>&nbsp;</td>
                                 <td>&nbsp;</td>
+                                <td>&nbsp;</td>
+                            </tr>
+                            <tr>
+                                <td>&nbsp;</td>
+                                <td>&nbsp;</td>
+                                <td>&nbsp;</td>
+                                <td>&nbsp;</td>
+                                <td>&nbsp;</td>
+                                <td>&nbsp;</td>
                             </tr>
                             <tr>
                                 <td>&nbsp;</td>
@@ -247,8 +252,10 @@
                                 <td>&nbsp;</td>
                                 <td>&nbsp;</td>
                                 <td>&nbsp;</td>
+                                <td>&nbsp;</td>
                             </tr>
                             <tr>
+                                <td>&nbsp;</td>
                                 <td>&nbsp;</td>
                                 <td>&nbsp;</td>
                                 <td>&nbsp;</td>
@@ -259,7 +266,7 @@
                         </tbody>
                         <tfoot>
                         <tr>
-                            <th colspan="5" align="right">Total</th>
+                            <th colspan="6" align="right">Total</th>
                             <td align="right"><?php echo number_format($total, 2, ".", ","); ?></td>
                         </tr>
                         </tfoot>

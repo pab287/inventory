@@ -132,7 +132,8 @@
                                 <div class="col-md-12">
                                     <table class="table table-striped table-bordered" id="table-receiving-contents" width="100%">
                                         <col width="15%">
-                                        <col width="50%">
+                                        <col width="10%">
+                                        <col width="40%">
                                         <col width="10%">
                                         <col width="7%">
                                         <col width="10%">
@@ -140,6 +141,7 @@
                                         <thead>
                                         <tr>
                                             <th>Stock Code</th>
+                                            <th>Expiration Date</th>
                                             <th>Item Description</th>
                                             <th>Unit</th>
                                             <th>Qty</th>
@@ -214,6 +216,13 @@
 
                     <div class="row">
                         <div class="form-group col-xl-6 col-lg-6 col-md-6 col-sm-12">
+                            <label class="form-control-label">Expiration</label>
+                            <input type="text" class="form-control m-input" id="scan-expiration_date" name="expiration_date">
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="form-group col-xl-6 col-lg-6 col-md-6 col-sm-12">
                             <label class="form-control-label">Quantity</label>
                             <input type="number" class="form-control m-input text-right" value="1" step="any" data-validation-allowing="float"
                                    name="qty" autocomplete="off"
@@ -250,7 +259,7 @@
                 <div class="modal-body">
                     <div class="form-group">
                         <label class="form-control-label">
-                            Search Item
+                            Search Item <span class="text-danger"><strong>*</strong></span>
                         </label>
                         <select class="form-control select2-hidden-accessible" tabindex="-1" data-validation="required" aria-hidden="true" name="item"
                                 style="width: 100% !important;" id="item-collection">
@@ -336,7 +345,14 @@
 
                     <div id="alert-exceeds-maximum-qty"></div>
 
-                    <div class="row pt-5">
+                    <div class="row pt-3">
+                        <div class="form-group col-xl-6 col-lg-6 col-md-6 col-sm-12">
+                            <label class="form-control-label required"> Expiration Date </label>
+                            <input type="text" class="form-control m-input" name="expiration_date" id="add-expiration-date" autocomplete="off">
+                        </div>
+                    </div>
+
+                    <div class="row pt-3">
                         <div class="form-group col-xl-6 col-lg-6 col-md-6 col-sm-12">
                             <label class="form-control-label">
                                 Quantity
@@ -460,6 +476,13 @@
 
                     <div class="row pt-5">
                         <div class="form-group col-xl-6 col-lg-6 col-md-6 col-sm-12">
+                            <label class="form-control-label"> Expiration Date </label>
+                            <input type="text" class="form-control m-input" name="expiration_date" id="edit-rcv-expiration-date" autocomplete="off" v-model="item_update.expiration_date">
+                        </div>
+                    </div>
+
+                    <div class="row pt-5">
+                        <div class="form-group col-xl-6 col-lg-6 col-md-6 col-sm-12">
                             <label class="form-control-label">
                                 Quantity
                             </label>
@@ -519,8 +542,12 @@
         }, columnDefs: [{
             targets: [-1],
             orderable: false,
-        }, {
+        }, 
+        {
             targets: [4],
+            className: 'text-center',
+        }, {
+            targets: [5],
             className: "text-right",
         }
         ],
@@ -1320,4 +1347,32 @@
                 }
             }
         });
+    
+    $("#add-expiration-date").daterangepicker({
+        singleDatePicker: true,
+        locale: { 
+            format: 'YYYY/MM/DD'
+        },
+        autoUpdateInput: false,
+        parentEl: '#modal-item-lookup',
+        showDropdowns: true,
+    }).on('apply.daterangepicker', function(ev, picker) {
+        $(this).val(picker.startDate.format('YYYY/MM/DD'));
+    }).on('cancel.daterangepicker', function(ev, picker) {
+        $(this).val('');
+    });
+    
+    $("#scan-expiration_date").daterangepicker({
+        singleDatePicker: true,
+        locale: { 
+            format: 'YYYY/MM/DD'
+        },
+        autoUpdateInput: false,
+        parentEl: '#modal-item-barcode',
+        showDropdowns: true,
+    }).on('apply.daterangepicker', function(ev, picker) {
+        $(this).val(picker.startDate.format('YYYY/MM/DD'));
+    }).on('cancel.daterangepicker', function(ev, picker) {
+        $(this).val('');
+    });
 </script>
