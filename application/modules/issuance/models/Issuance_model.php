@@ -1315,14 +1315,30 @@
             $query = $this->db->get();
 
             if($query->num_rows() > 0){
+                $_arrData = array();
                 foreach($query->result() as $key => $rs){
                     $meta = @unserialize($rs->item_limit_meta);
 
                     if(is_array($meta)){
-                        $_meta = $this->checkItemInScope($meta, 'item', $item);
 
-                        if($_meta['state']){
-                            $rs->item_limit = $_meta['limit'];
+                        if ($item) {
+                            $_meta = $this->checkItemInScope($meta, 'item', $item);
+    
+                            if($_meta['state']){
+                                $rs->item_limit = $_meta['limit'];
+                                $rs->item_in_issuance_count = $this->countItemInIssuance($item, $parentId, $rs->id);
+                            }
+                        } else {
+                            foreach ($meta as $key => $value) {
+                                $_items = array(
+                                    'item' => $value['item'],
+                                    'limit' => $value['limit'],
+                                    'item_in_issuance_count' => (int) $this->countItemInIssuance($value['item'], $parentId, $rs->id)
+                                );
+                                $_arrData[] = $_items;
+                            }
+
+                            $rs->items = $_arrData;
                         }
                     }
 
@@ -1341,6 +1357,7 @@
 
         function checkItemInScope(array $arr, $needle, $value){
             $result = array();
+            $data = array();
 
             $result['state'] = false;
             
@@ -1352,5 +1369,18 @@
             }
 
             return $result;
+        }
+
+        function countItemInIssuance($item, $scopeId, $subScopeId){
+            $total = 0;
+            $this->db->select('SUM(qty) as total_quantity');
+            $this->db->from('issuance_contents');
+            $this->db->where('item', $item);
+            $this->db->where('scope_id', $scopeId);
+            $this->db->where('sub_scope_id', $subScopeId);
+            $query = $this->db->get();
+            $row = $query->row();
+
+            return $row->total_quantity ?? 0;
         }
     }

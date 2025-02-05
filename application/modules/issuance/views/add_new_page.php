@@ -220,27 +220,28 @@
                 <div class="modal-header"><h5 class="modal-title">Add Item</h5>
                 </div>
                 <div class="modal-body">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="form-group pt-2">
+                                <label class="form-control-label">Scope of Work </label>
+                                <select name="scope_id" id="scope" class="form-control" data-validation="required"></select>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="form-group pt-2">
+                                <label class="form-control-label">Sub Scope of Work </label>
+                                <select name="sub_scope_id" id="sub-scope"  class="form-control" data-validation="required" disabled>
+                                    <option>Select an Option</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+
                     <div class="form-group">
                         <label class="form-control-label">
                             Search Item
                         </label>
-                        <select class="form-control select2-hidden-accessible" tabindex="-1" data-validation="required" aria-hidden="true" name="item"
-                                style="width: 100% !important;" id="item-collection">
-                            <option disabled="disabled" selected="selected">Select Item</option>
-                            <?php
-                                $itemCollection = $this->crud->getCollection(array(), "items");
-                                if ($itemCollection):
-                                    foreach ($itemCollection as $_itemCollection):
-                                        $checkifselected = $this->crud->load(array("item" => $_itemCollection["id"]), "receiving_contents_temp");
-                                        if (!$checkifselected) {
-                                            ?>
-                                            <option value="<?php echo $_itemCollection["id"]; ?>"><?php echo $_itemCollection["sku"] . " | " . $_itemCollection["name"]; ?></option>
-                                            <?php
-                                        }
-                                    endforeach;
-                                endif;
-                            ?>
-                        </select>
+                        <select class="form-control select2-hidden-accessible" tabindex="-1" data-validation="required" aria-hidden="true" name="item" style="width: 100% !important;" id="item-collection"></select>
                     </div>
                     <div class="form-group">
                         <label class="form-control-label">
@@ -292,21 +293,6 @@
                                 <input type="text" class="form-control" id="physical-inventory-variance" readonly>
 
                                 <input type="hidden" id="physical-inventory-pi-contents-id" name="pi_contents_id">
-                            </div>
-                        </div>
-                    </div>
-
-                    <div class="row">
-                        <div class="col-md-6">
-                            <div class="form-group pt-2">
-                                <label class="form-control-label">Scope of Work </label>
-                                <select name="scope_id" id="scope" class="form-control" data-validation="required"></select>
-                            </div>
-                        </div>
-                        <div class="col-md-6">
-                            <div class="form-group pt-2">
-                                <label class="form-control-label">Sub Scope of Work </label>
-                                <select name="sub_scope_id" id="sub-scope"  class="form-control" data-validation="required" disabled></select>
                             </div>
                         </div>
                     </div>
@@ -527,6 +513,12 @@
     var selectedItem = 0;
 
     var scopeItemLimit = 0;
+    var issuanceItemTotal = 0;
+    var totalAllowedItem = 0;
+    var _subScopeItems = [];
+
+    var _tempItems = <?php echo json_encode($this->crud->getCollection(array(), "items")); ?>;
+
     <?php if(isset($issuanceReceiver) && $issuanceReceiver): ?>
         _issuanceReceiver = <?php echo json_encode($issuanceReceiver); ?>;
     <?php endif; ?>
@@ -594,9 +586,6 @@
     });
 
     $(".openmodalbarcode").on("click", function () {
-
-
-
         $("#modal-item-barcode").modal("show");
 
         setTimeout(function () {
@@ -611,12 +600,6 @@
     });
 
     //select init
-    $('#item-collection').select2()
-        .on('select2:select', function(e){
-            var data = e.params.data;
-
-            selectedItem = data.id;
-        });
     $('#item-collection_update').select2()
         .on('select2:select', function(e){
             var data = e.params.data;
@@ -922,6 +905,7 @@
         //init select2
         $("#select2Contractor").select2({placeholder: "Select a contractor", width: "100%"});
         $("#item-collection").select2({placeholder: "Select Item"});
+        $("#sub-scope").select2({placeholder: "Select Sub Scope", width: "100%"});
         issuanceTypeHead();
     });
 
@@ -1118,10 +1102,10 @@
         selectedItem = 0;
 
         select2Scope('#scope', true);
-        select2SubScope('#sub-scope', true);
 
         $("#form-item-new").trigger('reset');
         $("#sub-scope").attr('disabled', true);
+        $("#item-collection").attr('disabled', true);
     });
 
     function select2Scope(targetElement, select2Destroy = false, formData = {}){
@@ -1206,48 +1190,25 @@
                 var data = e.params.data;
                 var self = $(e.target);
 
-                scopeItemLimit = parseFloat(data.item_limit);
-                var num = $(className).val();
-
-                if(typeof data.item_limit == 'undefined'){
-                    $(qty_error).html('');
-                    $(className).attr('readonly', false);
-                }else{
-                    if(num == 0 && num == ''){
-                        $(qty_error).html('');
-                    }else{
-                        if(parseFloat(scopeItemLimit) > 0 && scopeItemLimit){
-                            if(parseFloat(num) > parseFloat(scopeItemLimit)){
-                                $(qty_error).html(`<div class="alert alert-danger mt-2" role="alert"><small>Entered Quantity is greater than the item limit of the "Scope of Work"! <strong>Note: Item Limit - ${scopeItemLimit}</strong></small></div>`);
-                                
-                                if(targetElement == '#sub-scope'){
-                                    $("#form-item-new .btnSave").attr('disabled', false);
-                                }else if(targetElement == '#sub-scope-scan'){
-                                    $("#form-item-new-barcode .btnCancel").attr('disabled', false);
-                                }else{
-                                    $("#form-item-update .btnUpdate").attr('disabled', false);
-                                }
-                            }else{
-                                $(qty_error).html('');
-                    
-                                if(parseFloat(num) == parseFloat(scopeItemLimit)){
-                                    $(className).attr('readonly', true);
-                                }else{
-                                    $(className).attr('readonly', false);
-                                }
-    
-                                if(targetElement == '#sub-scope'){
-                                    $("#form-item-new .btnSave").attr('disabled', false);
-                                }else if(targetElement == '#sub-scope-scan'){
-                                    $("#form-item-new-barcode .btnCancel").attr('disabled', false);
-                                }else{
-                                    $("#form-item-update .btnUpdate").attr('disabled', false);
-                                }
+                var _temp = [];
+                if (selectedItem == 0) {
+                    $.each(data.items, function(index, value){
+                        $.each(_tempItems, function(i, v) {
+                            if (v.id == value.item) {
+                                v.text = v.name;
+                                v.scopeItemLimit = value.limit;
+                                v.issuanceItemTotal = value.item_in_issuance_count;
+                                v.totalAllowedItem = value.limit - value.item_in_issuance_count;
+                                _temp.push(v);
                             }
-                        }
-                    }
+                        });
+                    });
                 }
+
                 self.validate();
+
+                $("#item-collection").attr('disabled', false);
+                select2Item('#item-collection', true, _temp);
             });
 
             if(select2Destroy == false){ currentTarget.val("").trigger("change"); }
@@ -1258,28 +1219,39 @@
         var charCode = (e.which) ? e.which : e.keyCode;
         var num = this.value;
 
-        if(num == 0 && num == ''){
-            $(".qty-error").html('');
-        }else{
-            if(parseFloat(scopeItemLimit) > 0 && scopeItemLimit){
-                if(parseFloat(num) > parseFloat(scopeItemLimit)){
-                    $(".qty-error").html(`<div class="alert alert-danger mt-2" role="alert"><small>Entered Quantity is greater than the item limit of the "Scope of Work"! <strong>Note: Item Limit - ${scopeItemLimit}</strong></small></div>`);
+        console.log(scopeItemLimit, issuanceItemTotal, totalAllowedItem);
 
-                    $("#form-item-new .btnSave").attr('disabled', true);
-                }else{
-                    $(".qty-error").html('');
-        
-                    if(parseFloat(num) == parseFloat(scopeItemLimit)){
-                        $(".qty").attr('readonly', true);
-                    }else{
-                        $(".qty").attr('readonly', false);
+        if (num == 0 || num == ''){
+            $(".qty-error").html('');
+            $("#form-item-new .btnSave").attr('disabled', true);
+        } else {
+            if (parseFloat(num) > parseFloat(totalAllowedItem)) {
+                var html = ``;
+
+                html += `<div class="alert alert-danger mt-2" role="alert">`;
+                    if (issuanceItemTotal == 0) {
+                        html += `<small>The entered Quantity is greater than the item limit of the "Scope of Work"! </small>`;
+                    } else {
+                        html += `The entered Quantity is greater than the total allowed quantity due to the item has already an issuance.`;
                     }
 
-                    $("#form-item-new .btnSave").attr('disabled', false);
-                }
+                    html += `<br><small><strong>Note:</strong></small>`;
+                    html += `<br><small><strong>Item Limit: ${scopeItemLimit}</strong></small>`;
+
+                    if (issuanceItemTotal > 0) {
+                        html += `<br><small><strong>Issuance Total Quantity: ${issuanceItemTotal}</strong></small>`;
+                        html += `<br><small><strong>Total Allowed Quantity: ${totalAllowedItem}</strong></small>`;
+                    }
+                html += '</div>'
+
+                $('.qty-error').html(html);
+                $("#form-item-new .btnSave").attr('disabled', true);
+            } else {
+                $(".qty-error").html('');
+                $("#form-item-new .btnSave").attr('disabled', false);
             }
         }
-    
+
         if (String.fromCharCode(charCode).match(/[^0-9]/g)){
             return false;     
         }
@@ -1354,4 +1326,82 @@
             return false;     
         }
     });
+
+    function select2Item(targetElement, select2Destroy = false, data = []){
+        const currentTarget = $(targetElement);
+        const select2Init = currentTarget.data('select2');
+        
+        if (select2Destroy == false) {
+            if(typeof select2Init !== "undefined"){ currentTarget.select2('destroy'); }
+            if(select2Destroy){ currentTarget.empty(); }
+        }
+
+        var newObject = { 'id': -1, 'text': 'Select an Option' };
+        let newArr = [newObject].concat(data);
+
+        currentTarget.select2({
+            placeholder: { id: '-1', text: 'Select an option' },
+            width: '100%',
+            data: newArr
+        }).on("select2:select", function(e){
+            var data = e.params.data;
+
+            var className = targetElement == '#sub-scope' ? (targetElement == '#sub-scope-scan' ? '.qty-scan' : '.qty') : '.update-qty';
+
+            var num = $('.qty').val();
+
+            scopeItemLimit = parseFloat(data.scopeItemLimit);
+            issuanceItemTotal = parseFloat(data.issuanceItemTotal);
+            totalAllowedItem = data.totalAllowedItem;
+
+            console.log(scopeItemLimit, issuanceItemTotal, totalAllowedItem);
+
+            if(num == 0 || num == ''){
+                $('.qty-error').html('');
+                $("#form-item-new .btnSave").attr('disabled', false);
+            } else {
+                if (parseFloat(num) > parseFloat(totalAllowedItem)) {
+                    var html = ``;
+
+                    html += `<div class="alert alert-danger mt-2" role="alert">`;
+                        if (issuanceItemTotal == 0) {
+                            html += `<small>The entered Quantity is greater than the item limit of the "Scope of Work"! </small>`;
+                        } else {
+                            html += `The entered Quantity is greater than the total allowed quantity due to the item has already an issuance.`;
+                        }
+
+                        html += `<br><small><strong>Note:</strong></small>`;
+                        html += `<br><small><strong>Item Limit: ${scopeItemLimit}</strong></small>`;
+
+                        if (issuanceItemTotal > 0) {
+                            html += `<br><small><strong>Issuance Total Quantity: ${issuanceItemTotal}</strong></small>`;
+                            html += `<br><small><strong>Total Allowed Quantity: ${totalAllowedItem}</strong></small>`;
+                        }
+                    html += '</div>'
+
+                    $('.qty-error').html(html);
+                    $("#form-item-new .btnSave").attr('disabled', false);    
+                    // if(targetElement == '#sub-scope'){
+                    //     $("#form-item-new .btnSave").attr('disabled', false);
+                    // }else if(targetElement == '#sub-scope-scan'){
+                    //     $("#form-item-new-barcode .btnCancel").attr('disabled', false);
+                    // }else{
+                    //     $("#form-item-update .btnUpdate").attr('disabled', false);
+                    // }
+
+                } else {
+                    $('.qty-error').html('');
+                
+                    $("#form-item-new .btnSave").attr('disabled', false);
+                    // if(targetElement == '#sub-scope'){
+                    //     $("#form-item-new .btnSave").attr('disabled', false);
+                    // }else if(targetElement == '#sub-scope-scan'){
+                    //     $("#form-item-new-barcode .btnCancel").attr('disabled', false);
+                    // }else{
+                    //     $("#form-item-update .btnUpdate").attr('disabled', false);
+                    // }
+                }
+            }
+        });
+    }
 </script>
