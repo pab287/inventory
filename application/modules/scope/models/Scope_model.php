@@ -382,7 +382,7 @@
             $resultSet = array();
 
             $post = $this->input->post();
-
+            
             if($post){
                 $id = $post['id'];
 

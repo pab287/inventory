@@ -183,6 +183,7 @@
     });
 
     $("div.toolbar").html('<button type="button" id="inventory_item-new" class="m-portlet__nav-link btn m-btn--square btn-success btnNew" data-toggle="modal" data-target="#modal-scope_of_work-new"><i class="fa fa-plus"></i> New </button>');
+    $('div.toolbar').addClass("mb-3");
 
     function itemDatatableActions($id){
         if($id){
