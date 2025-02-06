@@ -28,6 +28,22 @@
                             </label>
                             <select id="sub-scope" name="sub_scope" class="form-control"></select>
                         </div>
+
+                        <div class="form-group row">
+                            <div class="col-md-12">
+                                <label for="">Generated Total by: </label>
+                                <div class="m-radio-inline">
+                                    <label class="m-radio">
+                                        <input type="radio" id="generate-total" name="generate_total" value="percentage" checked> Percentage
+                                        <span></span>
+                                    </label>
+                                    <label class="m-radio">
+                                        <input type="radio" id="generate-total" name="generate_total" value="unit"> Unitary
+                                        <span></span>
+                                    </label>
+                                </div>
+                            </div>
+                        </div>
     
                         <div class="form-group row">
                             <div class="col-md-12">
@@ -71,6 +87,8 @@
                                     <th>Scope of Work</th>
                                     <th>Sub Scope of Work</th>
                                     <th>Items</th>
+                                    <th>Limit</th>
+                                    <th>issued Qty</th>
                                     <th>Total</th>
                                 </thead>
                                 <tbody></tbody>
@@ -251,33 +269,10 @@
                     columns: [
                         { title: 'Scope of Work', data: 'scope', defaultContent: "-", visible: isVisible },
                         { title: 'Sub Scope of Work', defaultContent: "-", data: 'sub_scope', width: '30%' },
-                        { title: 'Items', defaultContent: '-', data: 'item_limit_meta', width: '30%',
-                            render: function(data){
-                                let html = ``;
-
-                                html += `<div class="limits">`;
-                                    html += `<ul class="m-0" style="padding-left: 20px">`;
-                                        $.each(data, function(index, value){
-                                            html += `<li>${value.text}: <strong>${value.limit}</strong></li> \r\n`;
-                                        });
-                                    html += `</ul>`;
-                                html += `</div>`;
-
-                                if(jQuery.isEmptyObject(data)){
-                                    html = 'No Selected Items';
-                                }
-
-                                return html;
-                            }
-                        },
-                        { title: 'Total', data: 'total', defaultContent: "-", width: '10%',
-                            render: function(data, type, row, meta){
-                                var num = (data / row.has_sub_scope) * 100;
-                                var total = num == 0 ? num : num.toFixed(2);
-
-                                return total + '%';
-                            }
-                        },
+                        { title: 'Items', data: 'text', defaultContent: "-", width: '30%' },
+                        { title: 'Limit', data: 'limit', defaultContent: "-", width: '10%' },
+                        { title: 'Issued Qty', data: 'total', defaultContent: "-", width: '10%' },
+                        { title: 'Total Remaining', className: 'text-center', data: 'overall_total', defaultContent: "-", width: '12%' },
                     ],
                     rowGroup: {
                         dataSrc: 'scope',
@@ -352,27 +347,24 @@
                     ScopeChartData.data = data;
                     
                     var categoryAxis_empStatus = ScopeChartData.yAxes.push(new am4charts.CategoryAxis());
-                    categoryAxis_empStatus.dataFields.category = "sub_scope";
+                    categoryAxis_empStatus.dataFields.category = "chartText";
                     categoryAxis_empStatus.renderer.minGridDistance = 20;
 
                     var valueAxis_empStatus = ScopeChartData.xAxes.push(new am4charts.ValueAxis());
-                    valueAxis_empStatus.dataFields.category = "total";
+                    valueAxis_empStatus.dataFields.category = "overall_total";
                     valueAxis_empStatus.renderer.minGridDistance = 100;
 
                     var series = ScopeChartData.series.push(new am4charts.ColumnSeries3D());
-                    series.dataFields.categoryY = "sub_scope";
-                    series.dataFields.valueX = "total";
+                    series.dataFields.categoryY = "chartText";
+                    series.dataFields.valueX = "overall_total";
                     series.columns.template.propertyFields.fill = "color";
-                    series.columns.template.tooltipText = "{valueX.value}";
+                    series.columns.template.tooltipText = "Limit: {limit} \n Issued Qty: {total} \n Total: {overall_total}";
                     series.columns.template.column3D.stroke = am4core.color("#fff");
                     series.columns.template.column3D.strokeOpacity = 0.2;
                     series.columns.template.adapter.add("fill", function(fill, target){
                         return ScopeChartData.colors.getIndex(target.dataItem.index);
                     });
                 });
-            }, resetFilter(){
-                console.log('asd');
-                alert();
             }
         }
     });
