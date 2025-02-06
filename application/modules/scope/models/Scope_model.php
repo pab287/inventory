@@ -71,7 +71,16 @@
             $query = $this->db->get();
 
             if($query->num_rows() > 0){
-                $resultset = $query->result();
+                $arrData = array();
+                foreach( $query->result() as $key => $row ){
+                    $row->subs = $this->getAllSub($row->id);
+
+                    $arrData[$key] = $row;
+                }
+
+                foreach ($arrData as $k => $v) {
+                    $resultset[] = $v;
+                }
             }
 
             return $resultset;
@@ -458,5 +467,25 @@
             }
 
             return $result;
+        }
+
+        function getAllSub($id){
+            $resultSet = array();
+
+            $this->db->select('code, description, item_limit_meta');
+            $this->db->from($this->subTable);
+            $this->db->where('parent_id', $id);
+            $this->db->where('status', 1);
+            $query = $this->db->get();
+
+            if ($query->num_rows() > 0) {
+                foreach($query->result() as $key => $rs){
+                    $meta = @unserialize($rs->item_limit_meta);
+                    $rs->item_limit_meta = $this->getItem($meta);
+                    $resultSet[] = $rs;
+                }
+            }
+
+            return $resultSet;
         }
     }

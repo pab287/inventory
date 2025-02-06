@@ -221,13 +221,16 @@
                 </div>
                 <div class="modal-body">
                     <div class="row">
-                        <div class="col-md-6">
+                        <div class="col-md-12">
                             <div class="form-group pt-2">
                                 <label class="form-control-label">Scope of Work </label>
                                 <select name="scope_id" id="scope" class="form-control" data-validation="required"></select>
                             </div>
                         </div>
-                        <div class="col-md-6">
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-12">
                             <div class="form-group pt-2">
                                 <label class="form-control-label">Sub Scope of Work </label>
                                 <select name="sub_scope_id" id="sub-scope"  class="form-control" data-validation="required" disabled>
@@ -333,6 +336,27 @@
                 <div class="modal-header"><h5 class="modal-title">Update Item</h5>
                 </div>
                 <div class="modal-body">
+                    <div class="row">
+                        <div class="col-md-12">
+                            <div class="form-group">
+                                <label class="form-control-label">Scope of Work </label>
+                                <!-- <select name="scope_id" id="scope-edit" class="form-control" data-validation="required" disabled></select> -->
+                                <input type="hidden" name="scope_id" v-model="item_update.scope_id">
+                                <input type="text" class="form-control m-input" disabled="disabled" v-model="item_update.scope_text">
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-12">
+                            <div class="form-group">
+                                <label class="form-control-label">Sub Scope of Work </label>
+                                <input type="hidden" name="sub_scope_id" v-model="item_update.sub_scope_id">
+                                <input type="text" class="form-control m-input" disabled="disabled" v-model="item_update.sub_scope_text">
+                            </div>
+                        </div>
+                    </div>
+
                     <div class="form-group ">
                         <label class="form-control-label">
                             Item Description
@@ -391,21 +415,6 @@
                         </div>
                     </div>
 
-                    <div class="row">
-                        <div class="col-md-6">
-                            <div class="form-group pt-2">
-                                <label class="form-control-label">Scope of Work </label>
-                                <select name="scope_id" id="scope-edit" class="form-control" data-validation="required"></select>
-                            </div>
-                        </div>
-                        <div class="col-md-6">
-                            <div class="form-group pt-2">
-                                <label class="form-control-label">Sub Scope of Work </label>
-                                <select name="sub_scope_id" id="sub-scope-edit"  class="form-control" data-validation="required"></select>
-                            </div>
-                        </div>
-                    </div>
-
                     <div class="form-group pt-3">
                         <label class="form-control-label">
                             Quantity
@@ -446,7 +455,7 @@
 <div class="modal fade" id="modal-item-barcode" role="dialog" aria-hidden="true">
     <div class="modal-dialog modal-m" role="document">
         <div class="modal-content">
-            <form action="<?php echo base_url('issuance/auto_add_issuance_content_temp'); ?>" method="POST" id="form-item-new-barcode">
+            <form method="POST" id="form-item-new-barcode">
                 <div class="modal-header"><h5 class="modal-title">Scan Item</h5>
                 </div>
                 <div class="modal-body">
@@ -659,38 +668,54 @@
         lang: 'en',
         scrollToTOpOnError: false,
         onSuccess: function (form) {
-            $.ajax({
-                url: form[0].action,
-                type: "POST",
-                dataType: "json",
-                data: $("#form-item-new").serialize(),
-                beforeSend: function () {
-                    $(".btn-submit").addClass("m-btn--custom m-loader m-loader--light m-loader--right");
-                },
-                success: function (data) {
-                    if (data.response) {
-                        $("#physical-inventory-ref-no").val(null).trigger('change');
-                        $("#negative-variance-details").fadeOut();
-                        $("#cb-negative-variance").addClass("m-checkbox--disabled");
-                        $("#cb-negative-variance-input").attr("disabled", "");
 
-                        toastr.success(data.toastr_msg, "Item has been added", 5000);
-                    } else {
-                        toastr.error(data.toastr_msg, "Error inventory item", 5000);
-                    }
-                    $(".btn-submit").removeClass("m-btn--custom m-loader m-loader--light m-loader--right");
-                    _dtissuance_contents.ajax.reload();
+            swal.fire({
+                title: 'Are you sure?',
+                text: "You won't be able to revert this!",
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonColor: '#3085d6',
+                cancelButtonColor: '#d33',
+                confirmButtonText: 'Yes, add the selected item!'
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    var url = "<?php echo base_url('issuance/auto_add_issuance_content_temp'); ?>";
 
-                    $("#form-item-new").trigger("reset");
-                    $("#item-collection").val('').trigger('change');
-                    $(".qty").attr('readonly', false);
+                    $.ajax({
+                        url: form[0].action,
+                        type: "POST",
+                        dataType: "json",
+                        data: $("#form-item-new").serialize(),
+                        beforeSend: function () {
+                            $(".btn-submit").addClass("m-btn--custom m-loader m-loader--light m-loader--right");
+                        },
+                        success: function (data) {
+                            if (data.response) {
+                                $("#physical-inventory-ref-no").val(null).trigger('change');
+                                $("#negative-variance-details").fadeOut();
+                                $("#cb-negative-variance").addClass("m-checkbox--disabled");
+                                $("#cb-negative-variance-input").attr("disabled", "");
 
-                    select2Scope('#scope', true);
-                    select2SubScope('#sub-scope', true);
+                                toastr.success(data.toastr_msg, "Item has been added", 5000);
+                            } else {
+                                toastr.error(data.toastr_msg, "Error inventory item", 5000);
+                            }
+                            $(".btn-submit").removeClass("m-btn--custom m-loader m-loader--light m-loader--right");
+                            _dtissuance_contents.ajax.reload();
 
-                    selectedItem = 0;
+                            $("#form-item-new").trigger("reset");
+                            $("#item-collection").val('').trigger('change');
+                            $(".qty").attr('readonly', false);
+
+                            select2Scope('#scope', true);
+                            select2SubScope('#sub-scope', true);
+
+                            selectedItem = 0;
+                        }
+                    });
                 }
-            });
+            })
+            
             return false;
         },
     });
@@ -870,6 +895,10 @@
 
                         selectedItem = json.value.item;
 
+                        scopeItemLimit = parseFloat(details.item_limit);
+                        issuanceItemTotal = parseFloat(details.item_in_issuance_count);
+                        totalAllowedItem = scopeItemLimit - issuanceItemTotal;
+
                         if (details.pi_contents_id) {
                             $("#modal-item-update_lookup input[name=pi_contents_id_prev]").val(details.pi_contents_id);
                             $("#modal-item-update_lookup input[name=qty_prev]").val(details.qty);
@@ -889,11 +918,9 @@
                             getItemVarianceFromPi(json.pi.id, details.item, "update");
                         }
 
-                        select2Scope('#scope-edit', true, json.value);
-                        select2SubScope('#sub-scope-edit', true, json.value.scope_id, json.value);
-
                         scopeItemLimit = parseFloat(json.value.item_limit);
                         $(".update-qty").attr('readonly', false);
+                        $(".qty-error-edit").html('');
                         _modalItemEdit.modal("show");
                     }
                 }
@@ -1219,8 +1246,6 @@
         var charCode = (e.which) ? e.which : e.keyCode;
         var num = this.value;
 
-        console.log(scopeItemLimit, issuanceItemTotal, totalAllowedItem);
-
         if (num == 0 || num == ''){
             $(".qty-error").html('');
             $("#form-item-new .btnSave").attr('disabled', true);
@@ -1242,7 +1267,7 @@
                         html += `<br><small><strong>Issuance Total Quantity: ${issuanceItemTotal}</strong></small>`;
                         html += `<br><small><strong>Total Allowed Quantity: ${totalAllowedItem}</strong></small>`;
                     }
-                html += '</div>'
+                html += '</div>';
 
                 $('.qty-error').html(html);
                 $("#form-item-new .btnSave").attr('disabled', true);
@@ -1264,22 +1289,36 @@
         if(num == 0 && num == ''){
             $(".qty-error-edit").html('');
         }else{
-            if(parseFloat(scopeItemLimit) > 0 && scopeItemLimit){
-                if(parseFloat(num) > parseFloat(scopeItemLimit)){
-                    $(".qty-error-edit").html(`<div class="alert alert-danger mt-2" role="alert"><small>Entered Quantity is greater than the item limit of the "Scope of Work"! <strong>Note: Item Limit - ${scopeItemLimit}</strong></small></div>`);
-
-                    $("#form-item-update .btnUpdate").attr('disabled', true);
-                }else{
-                    $(".qty-error-edit").html('');
-        
-                    if(parseFloat(num) == parseFloat(scopeItemLimit)){
-                        $(".update-qty").attr('readonly', true);
-                    }else{
-                        $(".update-qty").attr('readonly', false);
+            if(parseFloat(num) > parseFloat(totalAllowedItem)){
+                var html = ``;
+                html += `<div class="alert alert-danger mt-2" role="alert">`;
+                    if (issuanceItemTotal == 0) {
+                        html += `<small>The entered Quantity is greater than the item limit of the "Scope of Work"! </small>`;
+                    } else {
+                        html += `The entered Quantity is greater than the total allowed quantity due to the item has already an issuance.`;
                     }
 
-                    $("#form-item-update .btnUpdate").attr('disabled', false);
+                    html += `<br><small><strong>Note:</strong></small>`;
+                    html += `<br><small><strong>Item Limit: ${scopeItemLimit}</strong></small>`;
+
+                    if (issuanceItemTotal > 0) {
+                        html += `<br><small><strong>Issuance Total Quantity: ${issuanceItemTotal}</strong></small>`;
+                        html += `<br><small><strong>Total Allowed Quantity: ${totalAllowedItem}</strong></small>`;
+                    }
+                html += '</div>';
+
+                $(".qty-error-edit").html(html);
+                $("#form-item-update .btnUpdate").attr('disabled', true);
+            }else{
+                $(".qty-error-edit").html('');
+    
+                if(parseFloat(num) == parseFloat(scopeItemLimit)){
+                    $(".update-qty").attr('readonly', true);
+                }else{
+                    $(".update-qty").attr('readonly', false);
                 }
+
+                $("#form-item-update .btnUpdate").attr('disabled', false);
             }
         }
     
@@ -1354,8 +1393,6 @@
             issuanceItemTotal = parseFloat(data.issuanceItemTotal);
             totalAllowedItem = data.totalAllowedItem;
 
-            console.log(scopeItemLimit, issuanceItemTotal, totalAllowedItem);
-
             if(num == 0 || num == ''){
                 $('.qty-error').html('');
                 $("#form-item-new .btnSave").attr('disabled', false);
@@ -1381,25 +1418,10 @@
 
                     $('.qty-error').html(html);
                     $("#form-item-new .btnSave").attr('disabled', false);    
-                    // if(targetElement == '#sub-scope'){
-                    //     $("#form-item-new .btnSave").attr('disabled', false);
-                    // }else if(targetElement == '#sub-scope-scan'){
-                    //     $("#form-item-new-barcode .btnCancel").attr('disabled', false);
-                    // }else{
-                    //     $("#form-item-update .btnUpdate").attr('disabled', false);
-                    // }
-
                 } else {
                     $('.qty-error').html('');
                 
                     $("#form-item-new .btnSave").attr('disabled', false);
-                    // if(targetElement == '#sub-scope'){
-                    //     $("#form-item-new .btnSave").attr('disabled', false);
-                    // }else if(targetElement == '#sub-scope-scan'){
-                    //     $("#form-item-new-barcode .btnCancel").attr('disabled', false);
-                    // }else{
-                    //     $("#form-item-update .btnUpdate").attr('disabled', false);
-                    // }
                 }
             }
         });

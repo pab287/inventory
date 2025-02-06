@@ -474,14 +474,14 @@
 
                     <div id="update-item-alert-exceeds-maximum-qty"></div>
 
-                    <div class="row pt-5">
+                    <div class="row pt-3">
                         <div class="form-group col-xl-6 col-lg-6 col-md-6 col-sm-12">
                             <label class="form-control-label"> Expiration Date </label>
                             <input type="text" class="form-control m-input" name="expiration_date" id="edit-rcv-expiration-date" autocomplete="off" v-model="item_update.expiration_date">
                         </div>
                     </div>
 
-                    <div class="row pt-5">
+                    <div class="row pt-3">
                         <div class="form-group col-xl-6 col-lg-6 col-md-6 col-sm-12">
                             <label class="form-control-label">
                                 Quantity
@@ -917,6 +917,21 @@
                         } else {
                             $("#update-item-with-max-qty-setting").hide();
                         }
+
+                        $("#edit-rcv-expiration-date").daterangepicker({
+                            singleDatePicker: true,
+                            locale: {
+                                format: 'YYYY/MM/DD'
+                            },
+                            autoUpdateInput: false,
+                            parentEl: '#modal-item-edit',
+                            showDropdowns: true,
+                            startDate: moment(details.expiration_date).format('YYYY/MM/DD')
+                        }).on('apply.daterangepicker', function(ev, picker) {
+                            $(this).val(picker.startDate.format('YYYY/MM/DD'));
+                        }).on('cancel.daterangepicker', function(ev, picker) {
+                            $(this).val('');
+                        });
                     } else {
                         toastr.error(json.toastr_msg, "Error Units Data", 5000);
                     }

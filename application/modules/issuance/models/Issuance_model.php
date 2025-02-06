@@ -149,8 +149,8 @@
                     $data[] = $_query["purpose"];
 
                     $action = "";
-                    $action .= "<button type='button' class='btn btn-default m-btn m-btn--hover-success m-btn--icon m-btn--icon-only m-btn--pill btnEditItem' data-id='" . $_query["id"] . "'title='edit'><i class='la la-edit'></i></button> ";
-                    $action .= "<button type='button' class='btn btn-default m-btn m-btn--hover-danger m-btn--icon m-btn--icon-only m-btn--pill btnRemoveItem' data-id='" . $_query["id"] . "' title='remove'><i class='la la-remove'></i></button>";
+                    $action .= "<button type='button' class='btn btn-default m-btn m-btn--hover-success m-btn--icon m-btn--icon-only m-btn--pill btnEdit btnEditItem' data-id='" . $_query["id"] . "'title='Edit Quantity and Purpose'><i class='la la-edit'></i></button> ";
+                    $action .= "<button type='button' class='btn btn-default m-btn m-btn--hover-danger m-btn--icon m-btn--icon-only m-btn--pill btnDelete btnRemoveItem' data-id='" . $_query["id"] . "' title='remove'><i class='la la-remove'></i></button>";
                     $data[] = $action;
 
                     $resultarray[] = $data;
@@ -695,6 +695,22 @@
                         ->join("physical_inventory pi", "pi.id = pi_contents.pi_id", "INNER")
                         ->get("physical_inventory_contents pi_contents")
                         ->result_array();
+                    
+                    $meta = @unserialize($row->item_limit_meta);
+
+                    if(is_array($meta)){
+
+                        if ($row->item) {
+                            $_meta = $this->checkItemInScope($meta, 'item', $row->item);
+    
+                            if($_meta['state']){
+                                $row->item_limit = $_meta['limit'];
+                                $row->item_in_issuance_count = $this->countItemInIssuance($row->item, $row->scope_id, $row->sub_scope_id);
+                            }
+                        }
+                    }
+
+                    unset($row->item_limit_meta);
                     
                     $resultset["value"] = $row;
                     $resultset["response"] = true;

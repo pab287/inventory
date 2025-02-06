@@ -33,6 +33,9 @@ class Issuance extends MY_Controller {
 		$this->core_layout->setBodyClass("transaction issuance");
 		$this->core_layout->setPrivilegeName("issuance_slip");
 
+		$this->core_layout->addCss('plugins/swal/sweetalert2.min.css', TRUE);
+        $this->core_layout->addJs('plugins/swal/sweetalert2.all.min.js', TRUE);
+
 		$this->load->view('core/templates/header');
 		$this->load->view('add_new_page');
 		$this->load->view('core/templates/footer');

@@ -1,5 +1,23 @@
 <?php $actions = $this->core_layout->getCurrentActions(); ?>
 
+<style>
+    .closed-icon {
+        transform: rotate(0);
+    }
+
+    .opened-icon {
+        transform: rotate(90deg);
+    }
+
+    i {
+        transition: transform 0.25s ease;
+    }
+
+    .shown-tr {
+        /* background-color: #fff !important; */
+    }
+</style>
+
 <div class="m-content">
     <div class="row">
         <div class="col-lg-12">
@@ -19,12 +37,12 @@
                     <div class="m_datatable m-datatable m-datatable--default m-datatable--loaded m-datatable--scroll">
                         <table class="table table-striped table-bordered" id="table-inventory_category" width="100%">
                             <thead>
-                                <tr>
-                                    <th>Code</th>
-                                    <th>Description</th>
-                                    <th>Status</th>
-                                    <th>Action</th>
-                                </tr>
+                                <th></th>
+                                <th>Code</th>
+                                <th>Description</th>
+                                <th>Sub Scope Count <i class="fa fa-question-circle" title="Number of Sub Scope tagged to the parent scope"></i></th>
+                                <th>Status</th>
+                                <th>Action</th>
                             </thead>
                             <tbody></tbody>
                         </table>
@@ -113,6 +131,7 @@
         dom: '<"toolbar">frtlip',
         serverSide: true,
         processing: true,
+        order: [[1, "desc"]],
         ajax: {
             url: "<?php echo base_url("scope/get_scope_list"); ?>",
             type: "post",
@@ -120,8 +139,19 @@
             data: {  _csrf_token : _csrf_hash }
         },
         columns: [
+            { data: null, orderable: false, className: "dt-column-center dt-control", width: "4%", defaultContent: '',
+                render: function(data, type, row, meta){
+                    var hasSub = row.subs.length > 0 ? 'class="fa fa-caret-right closed-icon text-success" style="font-size: 23px !important"' : 'class="fa fa-square closed-icon text-danger" style="font-size: 12px !important"';
+                    return `<i ${hasSub} title="${row.subs.length > 0 ? 'Show Current Sub Scope of Work' : 'No Current Sub Scope of Work'}"></i>`;
+                }
+            },
             { data: "code", width: '20%' },
             { data: "description"},
+            { data: null, orderable: false,
+                render: function(data, type, row, meta){
+                    return row.subs.length;
+                }
+            },
             { data: 'status',
                 render: function(data){
                     var html = ``;
@@ -141,7 +171,12 @@
                 render: function ( data, type, row, meta ) { return itemDatatableActions(row.id); },
             }
         ],
-        order: [[ 0, "desc" ]],
+        rowCallback: function(row, data, index){
+            var td = $(row).find('.dt-control');
+
+            var isClickable = data.subs.length > 0 ? 'clickable' : '';
+            td.addClass(isClickable);
+        },
         initComplete: function(settings, json){
             if(typeof roleActionUpdate == "function"){ roleActionUpdate(); }
         }
@@ -153,12 +188,9 @@
         if($id){
             var _actionButton ="";
             if(typeof _currentActions !== "undefined" && jQuery.inArray("edit", _currentActions) !== -1){
-                _actionButton += " <button type='button' class='btn btn-default m-btn m-btn--hover-accent m-btn--icon m-btn--icon-only m-btn--pill btnEditItem' data-id='"+$id+"'><i class='la la-edit'></i></button>";				
+                _actionButton += " <button type='button' class='btn btn-default m-btn m-btn--hover-accent m-btn--icon m-btn--icon-only m-btn--pill btnEdit btnEditItem' data-id='"+$id+"'><i class='la la-edit'></i></button>";				
             }
 
-            // if(typeof _currentActions !== "undefined" && jQuery.inArray("archive", _currentActions) !== -1){
-            //     _actionButton += " <button type='button' class='btn btn-default m-btn m-btn--hover-danger m-btn--icon m-btn--icon-only m-btn--pill btnArchiveItem' data-id='"+$id+"'><i class='la la-archive'></i></button>";				
-            // }
             return _actionButton;
         }else{ return false; }
     }
@@ -245,4 +277,58 @@
             return false;
         },
     });
+
+    table.on('click', 'tbody td.dt-control.clickable', function () {
+        var tr = $(this).closest('tr');
+        var row = table.row( tr );
+        var td = tr.find('td.dt-control');
+
+        var data = row.data();
+
+        if ( row.child.isShown() ) {
+            // This row is already open - close it
+            row.child.hide();
+            tr.removeClass('shown');
+
+            td.find('i').removeClass('opened-icon').addClass('closed-icon');
+        } else {
+            // Open this row
+            row.child( format(data) ).show();
+            tr.addClass('shown');
+            tr.next().addClass('shown-tr');
+
+            td.find('i').removeClass('closed-icon').addClass('opened-icon');
+        }
+    });
+
+    function format ( d ) {
+        var html = ``;
+
+        html += '<table id="subs" class="table table-striped table-bordered dataTable no-footer" width="100%">';
+            html += '<thead>';
+                html += '<tr style="background: #fff !important">';
+                    html += '<th width="10%">Code</th>';
+                    html += '<th width="50%">Description</th>';
+                    html += '<th width="40%">Item Limits</th>';
+                html += '</tr>';
+            html += '</thead>';
+            html += '<tbody>';
+                $.each(d.subs, function(index, item){
+                    html += `<tr class="${index % 2 != 0 ? 'odd' : 'even'}">`;
+                        html += '<td>'+item.code+'</td>';
+                        html += '<td>'+item.description+'</td>';
+                        html += '<td>';
+                            html += '<ul style="padding: 0 0 0 16px !important">';
+                            $.each(item.item_limit_meta, function(i, v){
+                                html += '<li class="m-0">'+v.text+': <strong>'+v.limit+'</strong></li>';
+                            })
+                            html += '</ul>';
+                        html += '</td>';
+                    html += '</tr>';
+                });
+            html += '</tbody>';
+        html += '</table>';
+
+        return html;
+    }
 </script>

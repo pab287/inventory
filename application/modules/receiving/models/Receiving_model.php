@@ -578,9 +578,9 @@
             $post = $this->input->post();
             $resultarray = array();
             $query = $this->db->query("SELECT receiving_contents_temp.id,receiving_contents_temp.qty, items.max_qty,receiving_contents_temp.item,
-                                       receiving_contents_temp.unit_price,items.name,items.sku,uom.uom_code, receiving_contents_temp.pi_contents_id FROM 
-                                       ((receiving_contents_temp INNER JOIN items ON receiving_contents_temp.item = items.id) 
-                                       LEFT JOIN uom ON uom.id = items.unit) WHERE receiving_contents_temp.id = {$post['id']}");
+                receiving_contents_temp.unit_price,items.name,items.sku,uom.uom_code, receiving_contents_temp.pi_contents_id, date_format(receiving_contents_temp.expiration_date, '%Y/%m/%d') as expiration_date FROM 
+                ((receiving_contents_temp INNER JOIN items ON receiving_contents_temp.item = items.id) 
+                LEFT JOIN uom ON uom.id = items.unit) WHERE receiving_contents_temp.id = {$post['id']}");
 
             $rc_contents = $query->row_array();
 
@@ -630,9 +630,10 @@
             $qty_prev = $this->input->post("qty_prev");
             $qty = $post["qty"];
             $unit_price = $post["unit_price"];
+            $expiration = $post['expiration_date'];
             //$running_bal = $this->receiving_running_balance($post["item_id"], $post["qty"]);
             $resultarray = array();
-            $data = array("qty" => $qty, "unit_price" => $unit_price, );
+            $data = array("qty" => $qty, "unit_price" => $unit_price, 'expiration_date' => $expiration);
 
             $this->db->trans_begin();
 
