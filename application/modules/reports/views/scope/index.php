@@ -291,7 +291,7 @@
                                 return "Scope of Work Report as of " + moment().format('LL');
                             },
                             customize: function (win) {
-                                win.content[1].table.widths = ["30%", "30%", "30%", "10%"];
+                                win.content[1].table.widths = ["20%", "20%", "30%", "8%", "10%", '12%'];
 
                                 var tblBody = win.content[1].table.body;
                                 
@@ -299,6 +299,8 @@
                                     win.content[1].table.body[i][0].alignment = 'center';
                                     win.content[1].table.body[i][1].alignment = 'center';
                                     win.content[1].table.body[i][3].alignment = 'center';
+                                    win.content[1].table.body[i][4].alignment = 'center';
+                                    win.content[1].table.body[i][5].alignment = 'center';
                                 }
                             }
                         },
