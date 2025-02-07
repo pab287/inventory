@@ -675,7 +675,7 @@
             $resultset = array();
             $post = $this->input->post();
             if (isset($post["id"]) && $post["id"]) {
-                $this->db->select("a.id, a.purpose, a.qty, name, b.sku, c.uom_code as unit, a.item, a.pi_contents_id, a.scope_id, a.sub_scope_id, CONCAT(d.code, ' | ', d.description) as scope_text, CONCAT(e.code, ' | ', e.description) as sub_scope_text, e.item_limit_meta");
+                $this->db->select("a.id, a.purpose, a.qty, name, b.sku, c.uom_code as unit, a.item, a.pi_contents_id, a.scope_id, a.sub_scope_id, a.has_scope, CONCAT(d.code, ' | ', d.description) as scope_text, CONCAT(e.code, ' | ', e.description) as sub_scope_text, e.item_limit_meta");
                 $this->db->from("issuance_contents_temp a");
                 $this->db->join("items b", "b.id = a.item", "left");
                 $this->db->join("uom c", "c.id = b.unit", "left");

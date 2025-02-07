@@ -220,22 +220,38 @@
                 <div class="modal-header"><h5 class="modal-title">Add Item</h5>
                 </div>
                 <div class="modal-body">
-                    <div class="row">
-                        <div class="col-md-12">
-                            <div class="form-group pt-2">
-                                <label class="form-control-label">Scope of Work </label>
-                                <select name="scope_id" id="scope" class="form-control" data-validation="required"></select>
-                            </div>
+                    <div class="row align-items-center">
+                        <div class="col-md-3 pr-0">
+                            <label for="">Has Scope? <i class="fa fa-question-circle" title="Toggle switch to enable/disable Scope of Work"></i> </label>
                         </div>
+                        <div class="col-md-3">
+                            <span class="m-switch m-switch--outline m-switch--icon m-switch--success">
+                                <label onchange="toggleScope()">
+                                    <input type="checkbox" name="has_scope" id="has-scope" value="1">
+                                    <span></span>
+                                </label>
+                            </span>
+                        </div> 
                     </div>
 
-                    <div class="row">
-                        <div class="col-md-12">
-                            <div class="form-group pt-2">
-                                <label class="form-control-label">Sub Scope of Work </label>
-                                <select name="sub_scope_id" id="sub-scope"  class="form-control" data-validation="required" disabled>
-                                    <option>Select an Option</option>
-                                </select>
+                    <div class="has_scope" style="display: none;">
+                        <div class="row">
+                            <div class="col-md-12">
+                                <div class="form-group pt-2">
+                                    <label class="form-control-label">Scope of Work </label>
+                                    <select name="scope_id" id="scope" class="form-control" data-validation="required"></select>
+                                </div>
+                            </div>
+                        </div>
+    
+                        <div class="row">
+                            <div class="col-md-12">
+                                <div class="form-group pt-2">
+                                    <label class="form-control-label">Sub Scope of Work </label>
+                                    <select name="sub_scope_id" id="sub-scope"  class="form-control" data-validation="required" disabled>
+                                        <option>Select an Option</option>
+                                    </select>
+                                </div>
                             </div>
                         </div>
                     </div>
@@ -336,26 +352,41 @@
                 <div class="modal-header"><h5 class="modal-title">Update Item</h5>
                 </div>
                 <div class="modal-body">
-                    <div class="row">
-                        <div class="col-md-12">
-                            <div class="form-group">
-                                <label class="form-control-label">Scope of Work </label>
-                                <!-- <select name="scope_id" id="scope-edit" class="form-control" data-validation="required" disabled></select> -->
-                                <input type="hidden" name="scope_id" v-model="item_update.scope_id">
-                                <input type="text" class="form-control m-input" disabled="disabled" v-model="item_update.scope_text">
+                    <div class="row align-items-center">
+                        <div class="col-md-3 pr-0">
+                            <label for="">Has Scope? <i class="fa fa-question-circle" title="Toggle switch to enable/disable Scope of Work"></i> </label>
+                        </div>
+                        <div class="col-md-3">
+                            <span class="m-switch m-switch--outline m-switch--icon m-switch--success">
+                                <label onchange="toggleScope()">
+                                    <input type="checkbox" name="has_scope" id="has-scope" disabled :checked="item_update.has_scope ? true : false">
+                                    <span></span>
+                                </label>
+                            </span>
+                        </div> 
+                    </div>
+                    <template v-if="item_update.has_scope == 1">
+                        <div class="row">
+                            <div class="col-md-12">
+                                <div class="form-group">
+                                    <label class="form-control-label">Scope of Work </label>
+                                    <!-- <select name="scope_id" id="scope-edit" class="form-control" data-validation="required" disabled></select> -->
+                                    <input type="hidden" name="scope_id" v-model="item_update.scope_id">
+                                    <input type="text" class="form-control m-input" disabled="disabled" v-model="item_update.scope_text">
+                                </div>
                             </div>
                         </div>
-                    </div>
-
-                    <div class="row">
-                        <div class="col-md-12">
-                            <div class="form-group">
-                                <label class="form-control-label">Sub Scope of Work </label>
-                                <input type="hidden" name="sub_scope_id" v-model="item_update.sub_scope_id">
-                                <input type="text" class="form-control m-input" disabled="disabled" v-model="item_update.sub_scope_text">
+    
+                        <div class="row">
+                            <div class="col-md-12">
+                                <div class="form-group">
+                                    <label class="form-control-label">Sub Scope of Work </label>
+                                    <input type="hidden" name="sub_scope_id" v-model="item_update.sub_scope_id">
+                                    <input type="text" class="form-control m-input" disabled="disabled" v-model="item_update.sub_scope_text">
+                                </div>
                             </div>
                         </div>
-                    </div>
+                    </template>
 
                     <div class="form-group ">
                         <label class="form-control-label">
@@ -523,7 +554,7 @@
 
     var scopeItemLimit = 0;
     var issuanceItemTotal = 0;
-    var totalAllowedItem = 0;
+    var totalAllowedItem = null;
     var _subScopeItems = [];
 
     var _tempItems = <?php echo json_encode($this->crud->getCollection(array(), "items")); ?>;
@@ -617,36 +648,36 @@
         });;
 
     //select2 on select event
-    $('#item-collection')
-        .on('select2:select', function (e) {
-            var data = e.params.data;
+    // $('#item-collection')
+    //     .on('select2:select', function (e) {
+    //         var data = e.params.data;
 
-            const pi_id = $("#physical-inventory-ref-no").val();
+    //         const pi_id = $("#physical-inventory-ref-no").val();
 
-            if (pi_id) {
-                getItemVarianceFromPi(pi_id, data.id);
-            }
+    //         if (pi_id) {
+    //             getItemVarianceFromPi(pi_id, data.id);
+    //         }
 
-            $.ajax({
-                url: "<?php echo site_url('issuance/get_item_data'); ?>",
-                type: "POST",
-                dataType: "json",
-                data: {id: data.id},
-                success: function (json) {
-                    $("#cb-negative-variance").removeClass("m-checkbox--disabled");
-                    $("#cb-negative-variance-input").removeAttr("disabled");
+    //         $.ajax({
+    //             url: "<?php //echo site_url('issuance/get_item_data'); ?>",
+    //             type: "POST",
+    //             dataType: "json",
+    //             data: {id: data.id},
+    //             success: function (json) {
+    //                 $("#cb-negative-variance").removeClass("m-checkbox--disabled");
+    //                 $("#cb-negative-variance-input").removeAttr("disabled");
 
-                    $("form#form-item-new input[name=name]").val(json.name.trim());
-                    $("form#form-item-new input[name=sku]").val(json.sku);
-                    $("form#form-item-new input[name=unit]").val(json.uom_code);
-                    $("form#form-item-new input[name=current_qty]").val(json.qty);
+    //                 $("form#form-item-new input[name=name]").val(json.name.trim());
+    //                 $("form#form-item-new input[name=sku]").val(json.sku);
+    //                 $("form#form-item-new input[name=unit]").val(json.uom_code);
+    //                 $("form#form-item-new input[name=current_qty]").val(json.qty);
 
-                    if (typeof json.pop_message !== "undefined") {
-                        toastr.error(json.pop_message);
-                    }
-                }
-            });
-        });
+    //                 if (typeof json.pop_message !== "undefined") {
+    //                     toastr.error(json.pop_message);
+    //                 }
+    //             }
+    //         });
+    //     });
 
     $('#item-collection_update').on('select2:select', function (e) {
         var data = e.params.data;
@@ -1128,11 +1159,17 @@
 
         selectedItem = 0;
 
-        select2Scope('#scope', true);
-
         $("#form-item-new").trigger('reset');
-        $("#sub-scope").attr('disabled', true);
-        $("#item-collection").attr('disabled', true);
+        var _temp = [];
+        $.each(_tempItems, function(i, v) {
+            v.text = v.name;
+            _temp.push(v);
+        });
+
+        select2Item('#item-collection', true, _tempItems);
+
+        $(".has_scope").css('display', 'none');
+        $('.qty-error').html('');
     });
 
     function select2Scope(targetElement, select2Destroy = false, formData = {}){
@@ -1141,7 +1178,7 @@
 
         if(typeof currentTarget !== "undefined" && currentTarget.length == 1){
             if(typeof select2Init !== "undefined"){ currentTarget.select2('destroy'); }
-            if(select2Destroy){ currentTarget.empty(); }
+            if(select2Destroy){ currentTarget.empty(); currentTarget.off('select2:select'); }
 
             if(typeof formData.scope_id != 'undefined' && formData.scope_id){
                 const select2Option = new Option(formData.scope_text, formData.scope_id, false, true);
@@ -1188,7 +1225,7 @@
 
         if(typeof currentTarget !== "undefined" && currentTarget.length == 1){
             if(typeof select2Init !== "undefined"){ currentTarget.select2('destroy'); }
-            if(select2Destroy){ currentTarget.empty(); }
+            if(select2Destroy){ currentTarget.empty(); currentTarget.off('select2:select'); }
 
             if(typeof formData.sub_scope_id != 'undefined' && formData.sub_scope_id){
                 const select2Option = new Option(formData.sub_scope_text, formData.sub_scope_id, false, true);
@@ -1250,30 +1287,32 @@
             $(".qty-error").html('');
             $("#form-item-new .btnSave").attr('disabled', true);
         } else {
-            if (parseFloat(num) > parseFloat(totalAllowedItem)) {
-                var html = ``;
-
-                html += `<div class="alert alert-danger mt-2" role="alert">`;
-                    if (issuanceItemTotal == 0) {
-                        html += `<small>The entered Quantity is greater than the item limit of the "Scope of Work"! </small>`;
-                    } else {
-                        html += `The entered Quantity is greater than the total allowed quantity due to the item has already an issuance.`;
-                    }
-
-                    html += `<br><small><strong>Note:</strong></small>`;
-                    html += `<br><small><strong>Item Limit: ${scopeItemLimit}</strong></small>`;
-
-                    if (issuanceItemTotal > 0) {
-                        html += `<br><small><strong>Issuance Total Quantity: ${issuanceItemTotal}</strong></small>`;
-                        html += `<br><small><strong>Total Allowed Quantity: ${totalAllowedItem}</strong></small>`;
-                    }
-                html += '</div>';
-
-                $('.qty-error').html(html);
-                $("#form-item-new .btnSave").attr('disabled', true);
-            } else {
-                $(".qty-error").html('');
-                $("#form-item-new .btnSave").attr('disabled', false);
+            if (typeof totalAllowedItem != 'undefined' && totalAllowedItem != null) {
+                if (parseFloat(num) > parseFloat(totalAllowedItem)) {
+                    var html = ``;
+        
+                    html += `<div class="alert alert-danger mt-2" role="alert">`;
+                        if (issuanceItemTotal == 0) {
+                            html += `<small>The entered Quantity is greater than the item limit of the "Scope of Work"! </small>`;
+                        } else {
+                            html += `The entered Quantity is greater than the total allowed quantity due to the item has already an issuance.`;
+                        }
+        
+                        html += `<br><small><strong>Note:</strong></small>`;
+                        html += `<br><small><strong>Item Limit: ${scopeItemLimit}</strong></small>`;
+        
+                        if (issuanceItemTotal > 0) {
+                            html += `<br><small><strong>Issuance Total Quantity: ${issuanceItemTotal}</strong></small>`;
+                            html += `<br><small><strong>Total Allowed Quantity: ${totalAllowedItem}</strong></small>`;
+                        }
+                    html += '</div>';
+        
+                    $('.qty-error').html(html);
+                    $("#form-item-new .btnSave").prop('disabled', true);
+                } else {
+                    $(".qty-error").html('');
+                    $("#form-item-new .btnSave").prop('disabled', false);
+                }
             }
         }
 
@@ -1370,10 +1409,8 @@
         const currentTarget = $(targetElement);
         const select2Init = currentTarget.data('select2');
         
-        if (select2Destroy == false) {
-            if(typeof select2Init !== "undefined"){ currentTarget.select2('destroy'); }
-            if(select2Destroy){ currentTarget.empty(); }
-        }
+        if(typeof select2Init !== "undefined"){ currentTarget.select2('destroy'); }
+        if(select2Destroy){ currentTarget.empty(); currentTarget.off('select2:select'); }
 
         var newObject = { 'id': -1, 'text': 'Select an Option' };
         let newArr = [newObject].concat(data);
@@ -1397,33 +1434,91 @@
                 $('.qty-error').html('');
                 $("#form-item-new .btnSave").attr('disabled', false);
             } else {
-                if (parseFloat(num) > parseFloat(totalAllowedItem)) {
-                    var html = ``;
 
-                    html += `<div class="alert alert-danger mt-2" role="alert">`;
-                        if (issuanceItemTotal == 0) {
-                            html += `<small>The entered Quantity is greater than the item limit of the "Scope of Work"! </small>`;
-                        } else {
-                            html += `The entered Quantity is greater than the total allowed quantity due to the item has already an issuance.`;
-                        }
-
-                        html += `<br><small><strong>Note:</strong></small>`;
-                        html += `<br><small><strong>Item Limit: ${scopeItemLimit}</strong></small>`;
-
-                        if (issuanceItemTotal > 0) {
-                            html += `<br><small><strong>Issuance Total Quantity: ${issuanceItemTotal}</strong></small>`;
-                            html += `<br><small><strong>Total Allowed Quantity: ${totalAllowedItem}</strong></small>`;
-                        }
-                    html += '</div>'
-
-                    $('.qty-error').html(html);
-                    $("#form-item-new .btnSave").attr('disabled', false);    
-                } else {
-                    $('.qty-error').html('');
-                
-                    $("#form-item-new .btnSave").attr('disabled', false);
+                if (typeof totalAllowedItem !== 'undefined'  && totalAllowedItem != null) {
+                    if (parseFloat(num) > parseFloat(totalAllowedItem)) {
+                        var html = ``;
+    
+                        html += `<div class="alert alert-danger mt-2" role="alert">`;
+                            if (issuanceItemTotal == 0) {
+                                html += `<small>The entered Quantity is greater than the item limit of the "Scope of Work"! </small>`;
+                            } else {
+                                html += `The entered Quantity is greater than the total allowed quantity due to the item has already an issuance.`;
+                            }
+    
+                            html += `<br><small><strong>Note:</strong></small>`;
+                            html += `<br><small><strong>Item Limit: ${scopeItemLimit}</strong></small>`;
+    
+                            if (issuanceItemTotal > 0) {
+                                html += `<br><small><strong>Issuance Total Quantity: ${issuanceItemTotal}</strong></small>`;
+                                html += `<br><small><strong>Total Allowed Quantity: ${totalAllowedItem}</strong></small>`;
+                            }
+                        html += '</div>'
+    
+                        $('.qty-error').html(html);
+                        $("#form-item-new .btnSave").attr('disabled', false);    
+                    } else {
+                        $('.qty-error').html('');
+                    
+                        $("#form-item-new .btnSave").attr('disabled', false);
+                    }
                 }
             }
+
+            const pi_id = $("#physical-inventory-ref-no").val();
+
+            if (pi_id) {
+                getItemVarianceFromPi(pi_id, data.id);
+            }
+
+            $.ajax({
+                url: "<?php echo site_url('issuance/get_item_data'); ?>",
+                type: "POST",
+                dataType: "json",
+                data: {id: data.id},
+                success: function (json) {
+                    $("#cb-negative-variance").removeClass("m-checkbox--disabled");
+                    $("#cb-negative-variance-input").removeAttr("disabled");
+
+                    $("form#form-item-new input[name=name]").val(json.name.trim());
+                    $("form#form-item-new input[name=sku]").val(json.sku);
+                    $("form#form-item-new input[name=unit]").val(json.uom_code);
+                    $("form#form-item-new input[name=current_qty]").val(json.qty);
+
+                    if (typeof json.pop_message !== "undefined") {
+                        toastr.error(json.pop_message);
+                    }
+                }
+            });
         });
+    }
+
+    function toggleScope(){
+        var hasScope = $("#has-scope").is(':checked');
+
+        if (hasScope){
+            $(".has_scope").slideDown();
+
+            $("#item-collection").attr('disabled', true);
+
+            select2Scope('#scope', true);
+            $("#sub-scope").attr('disabled', true);
+            select2Item('#item-collection', true);
+        }else{
+            $(".has_scope").slideUp();
+
+            $("#item-collection").attr('disabled', false);
+
+            select2Item('#item-collection', true, _tempItems);
+            $('.qty-error').html('');
+        }
+
+        $("#cb-negative-variance").addClass("m-checkbox--disabled");
+        $("#cb-negative-variance-input").prop("disabled", true);
+
+        $("form#form-item-new input[name=name]").val('');
+        $("form#form-item-new input[name=sku]").val('');
+        $("form#form-item-new input[name=unit]").val('');
+        $("form#form-item-new input[name=current_qty]").val('');
     }
 </script>

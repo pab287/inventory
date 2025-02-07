@@ -267,7 +267,7 @@
                     retrieve: true,
                     data: [],
                     columns: [
-                        { title: 'Scope of Work', data: 'scope', defaultContent: "-", visible: isVisible },
+                        { title: 'Scope of Work', data: 'scope', defaultContent: "-", width: '20%', visible: isVisible },
                         { title: 'Sub Scope of Work', defaultContent: "-", data: 'sub_scope', width: '30%' },
                         { title: 'Items', data: 'text', defaultContent: "-", width: '30%' },
                         { title: 'Limit', data: 'limit', defaultContent: "-", width: '10%' },
