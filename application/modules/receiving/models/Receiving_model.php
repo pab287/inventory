@@ -385,35 +385,39 @@
                         }
                     }
                 } else {
-                    $this->db->select("qty, id");
-                    $getTemp = $this->db->get_where("receiving_contents_temp", array("item" => $postData["item"], "expiration_date" => date("Y-m-d", strtotime($postData["expiration_date"]))))->row();
-
-                    $quantity = !empty($getTemp) ? $getTemp->qty + $postData["qty"] : $postData["qty"];
-                    $data = array("qty" => $quantity);
-
-                    $this->db->where("id", $getTemp->id);
-                    $query = $this->db->update("receiving_contents_temp", $data);
-
-                    if ($query) {
-                        if (!empty($postData["pi_contents_id"]) && $usePositiveVariance) {
-                            $data["pi_contents_id"] = $postData["pi_contents_id"];
-                        }
-
-                        $update = true;
-                        $quantity = $postData["qty"];
-                        if ($usePositiveVariance) {
-                            $this->db->set("moving_variance", "moving_variance - $quantity", FALSE);
-                            $this->db->where("id", $postData["pi_contents_id"]);
-                            $update = $this->db->update("physical_inventory_contents");
-                        }
-
-                        $resultArray["status"] = true;
-                        $resultArray["toastr_msg"] = "Item was successfully updated.";
-                    } else {
-                        $resultArray["status"] = false;
-                        $resultArray["toastr_msg"] = "Item failed to update";
-                    }
+                    $resultArray["toastr_msg"] = "Item already exists.";
+                    $resultArray["status"] = false;
                 }
+                // else {
+                //     $this->db->select("qty, id");
+                //     $getTemp = $this->db->get_where("receiving_contents_temp", array("item" => $postData["item"], "expiration_date" => date("Y-m-d", strtotime($postData["expiration_date"]))))->row();
+
+                //     $quantity = !empty($getTemp) ? $getTemp->qty + $postData["qty"] : $postData["qty"];
+                //     $data = array("qty" => $quantity);
+
+                //     $this->db->where("id", $getTemp->id);
+                //     $query = $this->db->update("receiving_contents_temp", $data);
+
+                //     if ($query) {
+                //         if (!empty($postData["pi_contents_id"]) && $usePositiveVariance) {
+                //             $data["pi_contents_id"] = $postData["pi_contents_id"];
+                //         }
+
+                //         $update = true;
+                //         $quantity = $postData["qty"];
+                //         if ($usePositiveVariance) {
+                //             $this->db->set("moving_variance", "moving_variance - $quantity", FALSE);
+                //             $this->db->where("id", $postData["pi_contents_id"]);
+                //             $update = $this->db->update("physical_inventory_contents");
+                //         }
+
+                //         $resultArray["status"] = true;
+                //         $resultArray["toastr_msg"] = "Item was successfully updated.";
+                //     } else {
+                //         $resultArray["status"] = false;
+                //         $resultArray["toastr_msg"] = "Item failed to update";
+                //     }
+                // }
             } else {
                 if ($this->checkItemIfSelected($postData["item"])) {
                     $data = array(
@@ -540,7 +544,16 @@
                 $_where = $date ? " AND unit_price = '{$unit}'" : "";
                 $_date = $date ? " AND DATE(expiration_date) = {$date}" : " AND expiration_date IS NULL";
 
-                $query = $this->db->query("SELECT * FROM receiving_contents_temp WHERE item = {$item} {$_date} {$_where}");
+                $this->db->from("receiving_contents_temp");
+                $this->db->where("item", $item);
+
+                if ($date) {
+                    $this->db->where("DATE(expiration_date)", $date);
+                } else {
+                    $this->db->where("expiration_date IS NULL");
+                }
+
+                $query = $this->db->get();
 
                 return $query->num_rows() == 0 ? true : false;
             }
