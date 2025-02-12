@@ -10,5 +10,6 @@
 		<data>approve</data>
 		<data>close</data>
 		<data>restore</data>
+		<data>approving_authority</data>
 	</privilege>
 </list>

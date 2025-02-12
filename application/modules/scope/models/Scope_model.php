@@ -3,16 +3,21 @@
     class Scope_model extends CI_Model {
         protected $loggedUser;
         protected $loggedUserName;
+        protected $currentActions;
 
         protected $table = 'scope_of_work';
         protected $subTable = 'scope_of_work_sub';
         protected $itemTable = 'items';
+        protected $subTempTable = 'scope_of_work_temp';
+        protected $subActivityLog = 'scope_of_work_activity_logs';
+        protected $employeeTable = 'tblemployees';
 
         public function __construct() {
             parent::__construct();
 
             $this->loggedUser = $this->session->userdata('logged_in');
             $this->loggedUserName = $this->loggedUser["firstname"] . " " . $this->loggedUser["lastname"];
+            $this->currentActions = $this->core_layout->getCurrentActions();
         }
 
         private function getLoggedInUser() {
@@ -116,7 +121,7 @@
                 $data = array(
                     'code' => trim($post['code']),
                     'description' => trim($post['description']),
-                    'created_by' => $this->getLoggedInUser()['id'],
+                    'created_by' => $this->loggedUser['emp_id'],
                     'added_dt' => date('Y-m-d H:i:s')
                 );
 
@@ -173,7 +178,7 @@
                 $data = array(
                     'code' => trim($post['code']),
                     'description' => trim($post['description']),
-                    'updated_by' => $this->getLoggedInUser()['id'],
+                    'updated_by' => $this->loggedUser['emp_id'],
                     'status' => $post['status'],
                     'updated_dt' => date('Y-m-d H:i:s')
                 );
@@ -255,6 +260,7 @@
             if($query->num_rows() > 0){
                 foreach($query->result() as $key => $rs){
                     $meta = @unserialize($rs->item_limit_meta);
+                    $rs->temp = $this->getSubTem($rs->id);
 
                     $rs->item_limit_meta = $this->getItem($meta);
 
@@ -395,30 +401,136 @@
                     $tempArray[$key]['limit'] = $row;
                 }
 
-                $data = array(
-                    'parent_id' => $post['scope'],
-                    'code' => trim($post['code']),
-                    'description' => trim($post['description']),
-                    'item_limit_meta' => @serialize($tempArray),
-                    'status' => $post['status'],
-                    'updated_by' => $this->getLoggedInUser()['id'],
-                    'updated_dt' => date('Y-m-d H:i:s')
-                );
+                if (in_array("approving_authority", $this->currentActions)) {
+                    $data = array(
+                        'parent_id' => $post['scope'],
+                        'code' => trim($post['code']),
+                        'description' => trim($post['description']),
+                        'item_limit_meta' => @serialize($tempArray),
+                        'status' => $post['status'],
+                        'updated_by' => $this->loggedUser['emp_id'],
+                        'updated_dt' => date('Y-m-d H:i:s')
+                    );
+    
+                    $this->db->where('id', $id);
+                    $query = $this->db->update($this->subTable, $data);
+    
+                    if($query){
+                        $resultSet['state'] = true;
+                        $resultSet['msg'] = 'Successfully updated current Sub Scope of Work';
+    
+                        $this->core_layout->saveLog("Successfully updated Sub Scope of Work with db id `$id`", $this->loggedUserName);
+                    }else{
+                        $resultSet['state'] = false;
+                        $resultSet['msg'] = 'Failed to update Current Sub Scope of Work.';
+    
+                        $this->core_layout->saveLog("Failed to update Sub Scope of Work with db id `$id`", $this->loggedUserName);
+                    }
+                } else {
+                    $original = $this->getOriginalSubItems($id);
 
-                $this->db->where('id', $id);
-                $query = $this->db->update($this->subTable, $data);
+                    if (is_array($original)) {
+                        $_temp = array();
+                        $check_diff = $this->getDifference($tempArray, $original);
 
-                if($query){
-                    $resultSet['state'] = true;
-                    $resultSet['msg'] = 'Successfully updated current Sub Scope of Work';
+                        if (isset($check_diff['new']) && $check_diff['new']) {
+                            $_temp = array_merge($original, $check_diff['new']);
+                            
+                            $data = array(
+                                'parent_id' => $post['scope'],
+                                'code' => trim($post['code']),
+                                'description' => trim($post['description']),
+                                'item_limit_meta' => @serialize($_temp),
+                                'status' => $post['status'],
+                                'updated_by' => $this->getLoggedInUser()['id'],
+                                'updated_dt' => date('Y-m-d H:i:s')
+                            );
+                    
+                            $this->db->where('id', $id);
+                            $query = $this->db->update($this->subTable, $data);
+                    
+                            if($query){
+                                $resultSet['state'] = true;
+                                $resultSet['msg'] = 'Successfully updated current Sub Scope of Work';
+                    
+                                $this->core_layout->saveLog("Successfully updated Sub Scope of Work with db id `$id`", $this->loggedUserName);
+                            }else{
+                                $resultSet['state'] = false;
+                                $resultSet['msg'] = 'Failed to update Current Sub Scope of Work.';
+                    
+                                $this->core_layout->saveLog("Failed to update Sub Scope of Work with db id `$id`", $this->loggedUserName);
+                            }
+                        }
 
-                    $this->core_layout->saveLog("Successfully updated Sub Scope of Work with db id `$id`", $this->loggedUserName);
-                }else{
-                    $resultSet['state'] = false;
-                    $resultSet['msg'] = 'Failed to update Current Sub Scope of Work.';
+                        if (isset($check_diff['changed']) && $check_diff['changed']) {
+                            $itemIds = array();
+                            $tempItem = array();
 
-                    $this->core_layout->saveLog("Failed to update Sub Scope of Work with db id `$id`", $this->loggedUserName);
+                            foreach($check_diff['changed'] as $changed) {
+                                array_push($itemIds, $changed['item']);
+                            }
+
+                            $this->db->select('id, item_id, value, original_value, created_by, created_at');
+                            $this->db->where('sub_id', $id);
+                            $this->db->where_in('item_id', $itemIds);
+                            $this->db->where('status', 0);
+                            $this->db->from($this->subTempTable);
+                            $this->db->order_by("id", 'desc');
+                            $check = $this->db->get();
+                            
+                            if ($check->num_rows() > 0) {
+
+                                $msg = '<div>';
+                                    $msg .= "<h3>ITEM(S): </h3>";
+                                $msg .= '</div>';
+
+                                $msg .= "<ul style='text-align: left'>";
+                                foreach($check->result() as $row) {
+                                    $_item = $this->db->select('id, CONCAT(sku, " | ", name) as text')->get_where($this->itemTable, array('id' => $row->item_id))->row();
+
+                                    $this->db->reset_query();
+
+                                    $_name = $this->db->select('CONCAT(firstname, " ", lastname) as name')->get_where($this->employeeTable, array('id' => $row->created_by))->row();
+                                    $tempname = $_name->name ?: 'No Employee Name';
+
+                                    $msg .= "<li><strong>".strtoupper($_item->text)."</strong> with pending value of <strong>{$row->value}</strong> is created by <strong>" . strtoupper($tempname) . "</strong> at <strong>" . strtoupper(date('F d, Y h:i A', strtotime($row->created_at))) . "</strong></li>";
+                                }
+
+                                $msg .= '</ul>';
+
+                                $resultSet['data'] = $check_diff;
+                                $resultSet['state'] = false;
+                                $resultSet['msg'] = 'Update Item limit has already a pending approval.';
+                                $resultSet['message'] = $msg;
+                            } else {
+                                $saved = false;
+                                foreach($check_diff['changed'] as $changed) {
+                                    $data = array(
+                                        'sub_id' => $id,
+                                        'item_id' => $changed['item'],
+                                        'value' => $changed['value'],
+                                        'original_value' => $changed['original_value'],
+                                        'created_by' => $this->loggedUser['emp_id'],
+                                        'created_at' => date('Y-m-d H:i:s')
+                                    );
+
+                                    $saved = $this->db->insert($this->subTempTable, $data);
+                                }
+
+                                if ($saved) {
+                                    if ($saved) {
+                                        $resultSet['state'] = true;
+                                        $resultSet['msg'] = 'Updated Item Limit is set for Approval.';
+                                    } else {
+                                        $resultSet['state'] = false;
+                                        $resultSet['msg'] = 'Failed to add the updated item limit.';
+                                    }
+                                }
+                            }
+                        }
+                    }
                 }
+
             }else{
                 $resultSet['state'] = false;
                 $resultSet['msg'] = 'Failed to update Current Sub Scope of Work.';
@@ -487,5 +599,278 @@
             }
 
             return $resultSet;
+        }
+
+        function getSubTem($id) {
+            $this->db->select('id');
+            $this->db->where('sub_id', $id);
+            $this->db->from($this->subTempTable);
+            $query = $this->db->get();
+
+            return $query->num_rows();
+        }
+
+        function getOriginalSubItems($id){
+            $this->db->select('item_limit_meta');
+            $this->db->where('id', $id);
+            $this->db->from($this->subTable);
+            $query = $this->db->get()->row();
+
+            return @unserialize($query->item_limit_meta);
+        }
+
+        function getDifference($temp, $orig){
+            $differences = [];
+
+            $array2Assoc = [];
+            foreach ($orig as $a2) {
+                $array2Assoc[$a2["item"]] = $a2["limit"];
+            }
+
+            foreach ($temp as $a1) {
+                $item = $a1["item"];
+                $limit = $a1['limit'];
+
+                if (!isset($array2Assoc[$item])) {
+                    $differences['new'][] = ['item' => $item, 'limit' => $limit]; //adds all newly added items
+                } elseif ($limit !== $array2Assoc[$item]) {
+                    $differences['changed'][] = ['item' => $item, 'value' => $limit, 'original_value' => $array2Assoc[$item]]; //gets all to items to be approve.
+                }
+            }
+
+            return $differences;
+        }
+
+        function saveForApproval(){
+            $post = $this->input->post();
+            $saved = false;
+            $result = array();
+
+            if (isset($post) && $post) {
+                if (isset($post['data']['changed']) && $post['data']['changed']) {
+                    foreach($post['data']['changed'] as $row) {
+                        $data = array(
+                            'sub_id' => $post['id'],
+                            'item_id' => $row['item'],
+                            'value' => $row['value'],
+                            'original_value' => $row['original_value'],
+                            'created_by' => $this->loggedUser['emp_id'],
+                            'created_at' => date('Y-m-d H:i:s')
+                        );
+
+                        $saved = $this->db->insert($this->subTempTable, $data);
+                    }
+
+                    if ($saved) {
+                        $result['state'] = true;
+                        $result['msg'] = 'Updated Item Limit is set for Approval.';
+                    } else {
+                        $result['state'] = false;
+                        $result['msg'] = 'Failed to add the updated item limit.';
+                    }
+                } else {
+                    $result['state'] = false;
+                    $result['msg'] = 'Failed to add the updated item limit.';
+                }
+            } else {
+                $result['state'] = false;
+                $result['msg'] = 'Failed to add the updated item limit.';
+            }
+
+            return $result;
+        }
+
+        function getSubTemp(){
+            $resultset = array();
+            $post = $this->input->post();
+            $order_val = array(array("column"=>"0", "dir"=>"desc"));
+            $search = (isset($post["search"]['value']) && $post["search"]['value']) ? $post["search"]['value'] : false;
+            $limit = (isset($post["length"]) && $post["length"]) ? $post["length"] : 10;
+            $offset = (isset($post["start"]) && $post["start"]) ? $post["start"] : 0;
+            $sortBy =  (isset($post["columns"]) && $post["columns"])? $post["columns"]: 1;
+            $sortOrder = (isset($post["order"]) && $post["order"]) ? $post["order"] : $order_val;
+
+            $rowCount = 0;
+            $rowData = array();
+
+            $rowData = $this->get_temp_item($limit, $offset, $sortBy, $sortOrder, $search);
+            $rowCount = $this->get_temp_item_count($search);
+
+            $resultset["recordsTotal"] = $rowCount;
+            $resultset["recordsFiltered"] = $rowCount;
+            $resultset["data"] = $rowData;
+
+            return $resultset;
+        }
+
+        function get_temp_item($limit, $offset, $sortBy, $sortOrder, $search = null) {
+            $result = array();
+            $filterFields = array('c.firstname', 'c.lastname', 'b.name', 'b.sku', 'CONCAT(c.firstname, " ", c.lastname)');
+
+            $this->db->select('a.id, a.value as limit, a.original_value, a.status, a.created_by, a.created_at, a.sub_id, a.item_id, CONCAT(b.name, " | ", b.sku) as item, CONCAT(c.firstname, " ", c.lastname) as name, UPPER(CONCAT(d.code, " | ", d.description)) as sub_scope');
+            $this->db->join($this->itemTable.' as b', 'b.id = a.item_id', 'LEFT');
+            $this->db->join($this->employeeTable.' as c', 'c.id = a.created_by', 'LEFT');
+            $this->db->join($this->subTable.' as d', 'd.id = a.sub_id', 'LEFT');
+            $this->db->from($this->subTempTable.' as a');
+            $this->db->where('a.status', 0);
+
+            if($search){
+                $this->db->group_start();
+                foreach ($filterFields as $key => $field) {
+                    if ($key == 0) {
+                        $this->db->like($field, $search, "both");
+                    } else {
+                        $this->db->or_like($field, $search, "both");
+                    }
+                }
+                $this->db->group_end();
+            }
+
+            if($limit != -1){
+                $this->db->limit($limit, $offset);
+            }
+
+            $i = $sortOrder[0]['column'];
+            $this->db->order_by($sortBy[$i]['data'], $sortOrder[0]['dir']);
+            $query = $this->db->get();
+
+            if($query->num_rows() > 0) {
+                $result = $query->result();
+            }
+
+            return $result;
+        }
+
+        function get_temp_item_count($search = null) {
+            $filterFields = array('c.firstname', 'c.lastname', 'b.name', 'b.sku', 'CONCAT(c.firstname, " ", c.lastname)');
+
+            $this->db->select('a.id, a.value, a.original_value, a.created_by, a.created_at, CONCAT(b.name, " | ", b.sku) as item, CONCAT(c.firstname, " ", c.lastname) as name');
+            $this->db->join($this->itemTable.' as b', 'b.id = a.item_id', 'LEFT');
+            $this->db->join($this->employeeTable.' as c', 'c.id = a.created_by', 'LEFT');
+            $this->db->join($this->subTable.' as d', 'd.id = a.sub_id', 'LEFT');
+            $this->db->from($this->subTempTable.' as a');
+            $this->db->where('a.status', 0);
+
+            if($search){
+                $this->db->group_start();
+                foreach ($filterFields as $key => $field) {
+                    if ($key == 0) {
+                        $this->db->like($field, $search, "both");
+                    } else {
+                        $this->db->or_like($field, $search, "both");
+                    }
+                }
+                $this->db->group_end();
+            }
+
+            $query = $this->db->get();
+
+            return $query->num_rows();
+        }
+
+        function approveTemp(){
+            $post = $this->input->post();
+
+            $data = array(
+                'status' => $post['status'],
+                'approved_by' => $this->loggedUser['emp_id'],
+                'approved_at' => date('Y-m-d H:i:s')
+            );
+
+            $this->db->where('id', $post['id']);
+            $query = $this->db->update($this->subTempTable, $data);
+
+            if($query) {
+                $_data = array(
+                    'status' => 3,
+                );
+
+                $this->db->where('item_id', $post['item_id']);
+                $this->db->where('sub_id', $post['sub_id']);
+                $this->db->where('id !=', $post['id']);
+                $this->db->update($this->subTempTable, $_data);
+
+                $this->db->reset_query();
+
+                $update = $this->update_sub($post['id']);
+                $result['state'] = true;
+                $result['msg'] = 'Item Limit has been Approved.';
+            } else {
+                $result['state'] = false;
+                $result['msg'] = 'Failed to approve Item Limit.';
+            }
+
+            return $result;
+        }
+
+        function update_sub($id){
+            $result = false;
+            $temp = $this->db->select('sub_id, item_id, value, original_value')->get_where($this->subTempTable, array('id' => $id))->row();
+            
+            $this->db->reset_query();
+
+            $this->db->select('item_limit_meta');
+            $this->db->where('id', $temp->sub_id);
+            $query = $this->db->get($this->subTable);
+
+            if($query->num_rows() > 0) {
+                $row = $query->row();
+                $meta = @unserialize($row->item_limit_meta);
+
+                if (is_array($meta)) {
+                    foreach ($meta as $key => $value) {
+                        if ($value['item'] == $temp->item_id) {
+                            $meta[$key]['limit'] = $temp->value;
+                        }
+                    }
+
+                    $data = array(
+                        'item_limit_meta' => serialize($meta)
+                    );
+
+                    $this->db->where('id', $temp->sub_id);
+                    $query = $this->db->update($this->subTable, $data);
+
+                    if ($query) {
+                        $result = true;
+                    } else {
+                        $result = false;
+                    }
+                }
+            }
+
+            return $result;
+        }
+
+        function disapproveTemp(){
+            $post = $this->input->post();
+
+            $data = array(
+                'status' => $post['status'],
+                'disapproved_by' => $this->loggedUser['emp_id'],
+                'disapproved_at' => date('Y-m-d H:i:s')
+            );
+
+            $this->db->where('id', $post['id']);
+            $query = $this->db->update($this->subTempTable, $data);
+
+            if($query) {
+                $result['state'] = true;
+                $result['msg'] = 'Item Limit has been Disapproved.';
+            } else {
+                $result['state'] = false;
+                $result['msg'] = 'Failed to disapprove Item Limit.';
+            }
+
+            return $result;
+        }
+
+        function checkForApproval(){
+            $this->db->select('id');
+            $this->db->where('status', 0);
+            $this->db->from($this->subTempTable);
+            $query = $this->db->get();
+
+            return array('count' => $query->num_rows());
         }
     }

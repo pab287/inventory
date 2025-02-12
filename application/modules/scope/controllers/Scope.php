@@ -47,7 +47,10 @@
         public function sub() {
             $this->core_layout->setPageTitle("Scope of Work");
             $this->core_layout->setBodyClass("Scope of Work");
-            $this->core_layout->setPrivilegeName("scope_of_work");
+            $this->core_layout->setPrivilegeName("scope_of_work_sub");
+
+            $this->core_layout->addCss('plugins/swal/sweetalert2.min.css', TRUE);
+            $this->core_layout->addJs('plugins/swal/sweetalert2.all.min.js', TRUE);
 
             $this->load->view('core/templates/header');
             $this->load->view('scope/sub');
@@ -91,6 +94,41 @@
         
         function get_all_item(){
             $data = $this->scope->getAllItem();
+            $this->output
+                ->set_content_type("json")
+                ->set_output(json_encode($data));
+        }
+
+        function save_for_approval(){
+            $data = $this->scope->saveForApproval();
+            $this->output
+                ->set_content_type("json")
+                ->set_output(json_encode($data));
+        }
+
+        function get_sub_temp(){
+            $data = $this->scope->getSubTemp();
+            $this->output
+                ->set_content_type("json")
+                ->set_output(json_encode($data));
+        }
+
+        function approve_temp(){
+            $data = $this->scope->approveTemp();
+            $this->output
+                ->set_content_type("json")
+                ->set_output(json_encode($data));
+        }
+
+        function disapprove_temp(){
+            $data = $this->scope->disapproveTemp();
+            $this->output
+                ->set_content_type("json")
+                ->set_output(json_encode($data));
+        }
+
+        function check_for_approval(){
+            $data = $this->scope->checkForApproval();
             $this->output
                 ->set_content_type("json")
                 ->set_output(json_encode($data));

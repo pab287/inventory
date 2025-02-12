@@ -12,12 +12,19 @@
 							</h3>
 						</div>
 					</div>
-					<div class="m-portlet__head-tools">
+					<div class="m-portlet__head-tools" style="position: relative"> 
+                        <button type="button" id="notification-approval" class="btn btn-default m-btn m-btn--hover-accent m-btn--icon m-btn--icon-only m-btn--pill btnApproving_authority btnApprove" title="Limit for Approval">
+                            <i class="la flaticon-bell"></i>
+                        </button>
+
+                        <button type="button" id="approval-logs" class="btn btn-default m-btn m-btn--hover-accent m-btn--icon m-btn--icon-only m-btn--pill btnApproving_authority btnLogs" title="Approval Trail Logs">
+                            <i class="fa flaticon-list-2"></i>
+                        </button>
 					</div>
 				</div>
                 <div class="m-portlet__body">
                     <div class="m_datatable m-datatable m-datatable--default m-datatable--loaded m-datatable--scroll">
-                        <table class="table table-striped table-bordered" id="table-inventory_category" width="100%">
+                        <table class="table table-striped table-bordered" id="table-sub_scope" width="100%">
                             <thead>
                                 <tr>
                                     <th>Code</th>
@@ -193,13 +200,77 @@
 					</div>
 				</div>
 				<div class="modal-footer">
-					<button type="submit" class="btn btn-primary btn-submit btnSave">Save</button>
+                    <?php if (in_array('approving_authority', $actions)): ?>
+                        <button type="submit" class="btn btn-primary btn-submit btnApproving_authority">Save and Approve</button>
+                    <?php else: ?>
+                        <button type="submit" class="btn btn-primary btn-submit btnEdit">Save</button>
+                    <?php endif; ?>
 					<button class="btn btn-danger" data-dismiss="modal">Cancel</button>
 				</div>
 			</form>
 		</div>
 	</div>
 </div>
+
+<div class="modal fade" id="modal-scope-of-work-approve" role="dialog" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered" id="modal-xl" role="document">
+        <div class="modal-content">
+            <div class="modal-header"><h5 class="modal-title">For Approval</h5>
+                <button type="button" class="close" data-dismiss="modal" aria-label="Close"><span aria-hidden="true">&times;</span></button>
+            </div>
+            <div class="modal-body">
+                <div class="m_datatable m-datatable m-datatable--default m-datatable--loaded m-datatable--scroll">
+                    <table class="table table-striped table-bordered" id="table-sub_temp" width="100%">
+                        <colgroup>
+                            <col width="40%" />
+                            <col width="10%" />
+                            <col width="10%" />
+                            <col width="10%" />
+                            <col width="18%" />
+                            <col width="5%" />
+                        </colgroup>
+                        <thead>
+                            <th></th>
+                            <th>Item</th>
+                            <th>Limit</th>
+                            <th>Original Limit</th>
+                            <th>Status</th>
+                            <th>Created By</th>
+                            <th>Action</th>
+                        </thead>
+                        <tbody></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .bell {
+        position: absolute;
+        top: 54% !important;
+        left: 48% !important;
+        transform: translate(-50%, -50%);
+        animation-name: bell-ring;
+        animation-duration: 2s;
+        animation-iteration-count: infinite;
+    }
+
+    @keyframes bell-ring {
+        0% { transform: translate(-50%, -50%); }
+        5%, 15% { transform: translate(-50%, -50%) rotate(25deg); }
+        10%, 20% { transform: translate(-50%, -50%) rotate(-25deg); }
+        25%  { transform: translate(-50%, -50%) rotate(0deg); }
+        100% { transform: translate(-50%, -50%) rotate(0deg); }
+    }
+
+    @media (min-width: 1244px) {
+        #modal-xl {
+            max-width: 1563px;
+        }
+    }
+</style>
 
 <script>
     var _currentActions = <?php echo json_encode($actions); ?>;
@@ -208,7 +279,7 @@
     var selectedItems = [];
     var selectedItemsEdit = [];
 
-    var table = $("table").DataTable({
+    var table = $("#table-sub_scope").DataTable({
         dom: '<"toolbar">frtlip',
         serverSide: true,
         processing: true,
@@ -256,7 +327,7 @@
                 defaultContent: "",
                 targets: -1,
                 orderable: false,
-                render: function ( data, type, row, meta ) { return itemDatatableActions(row.id); },
+                render: function ( data, type, row, meta ) { return itemDatatableActions(row.id, row.temp); },
             }
         ],
         order: [[ 0, "desc" ]],
@@ -268,12 +339,17 @@
     $("div.toolbar").html('<button type="button" id="inventory_item-new" class="m-portlet__nav-link btn m-btn--square btn-success btnNew" data-toggle="modal" onclick="addScope()"><i class="fa fa-plus"></i> New </button>');
     $('div.toolbar').addClass("mb-3");
 
-    function itemDatatableActions($id){
+    function itemDatatableActions($id, tempCount = 0){
         if($id){
             var _actionButton ="";
-            if(typeof _currentActions !== "undefined" && jQuery.inArray("edit", _currentActions) !== -1){
-                _actionButton += " <button type='button' class='btn btn-default m-btn m-btn--hover-accent m-btn--icon m-btn--icon-only m-btn--pill btnEditItem' data-id='"+$id+"'><i class='la la-edit'></i></button>";				
-            }
+            _actionButton += " <button type='button' class='btn btn-default m-btn m-btn--hover-warning m-btn--icon m-btn--icon-only m-btn--pill btnEdit btnEditItem mr-1' data-id='"+$id+"'><i class='la la-edit'></i></button>";
+            
+            // if(typeof _currentActions !== "undefined" && jQuery.inArray("approving_authority", _currentActions) !== -1){
+
+            //     if (tempCount) {
+            //         _actionButton += `<button type="button" class="btn btn-default m-btn m-btn--hover-accent m-btn--icon m-btn--icon-only m-btn--pill btnApproving_authority btnApprove" data-id='${$id}'><i class="la flaticon-bell bell"></i></button>`;
+            //     }
+            // }
 
             return _actionButton;
         }else{ return false; }
@@ -396,15 +472,68 @@
                                     $(".btn-submit").addClass("m-btn--custom m-loader m-loader--light m-loader--right");
                                 },
                                 success: function(data){
+                                    $(".btn-submit").removeClass("m-btn--custom m-loader m-loader--light m-loader--right");
+
                                     if(data.state){
                                         toastr.success(data.msg, "Notice", 5000);
+
+                                        $("#modal-scope_of_work-edit").modal("hide");
+                                        table.ajax.reload();
+                                        vmData.row = Object.assign({});
+
                                     }else{
                                         toastr.error(data.msg, "Notice", 5000);
+
+                                        if (typeof data.data !== 'undefined' && data.data) {
+                                            
+                                            Swal.fire({
+                                                title: "<h5>Found some item(s) with pending approval. Still want to continue?</h5>",
+                                                html: data.message,
+                                                icon: "question",
+                                                showCancelButton: true,
+                                                confirmButtonText: "Continue",
+                                                confirmButtonColor: "#3085d6",
+                                                cancelButtonColor: "#d33",
+                                                allowOutsideClick: false
+                                            }).then((result) => {
+                                                if (result.isConfirmed) {
+                                                    $.ajax({
+                                                        url: '<?=base_url('scope/save_for_approval') ?>',
+                                                        type: 'POST',
+                                                        datatype: 'JSON',
+                                                        data: {
+                                                            _csrf_token : _csrf_hash,
+                                                            data: data.data,
+                                                            id: json.data.id
+                                                        },
+                                                        beforeSend: function(){
+                                                            $(".btn-submit").addClass("m-btn--custom m-loader m-loader--light m-loader--right");
+                                                        },
+                                                        success: function(response){
+                                                            $(".btn-submit").removeClass("m-btn--custom m-loader m-loader--light m-loader--right");
+
+                                                            if (response.state) {
+                                                                toastr.success(response.msg, "Notice", 5000);
+
+                                                                $("#modal-scope_of_work-edit").modal("hide");
+                                                                table.ajax.reload();
+                                                                vmData.row = Object.assign({});
+                                                            } else {
+                                                                toastr.error(response.msg, "Notice", 5000);
+                                                            }
+                                                        }
+                                                    });
+                                                } else {
+                                                    Swal.fire({
+                                                        'title': 'Cancelled',
+                                                        'text': 'Updated item limit will not be saved for approval.',
+                                                        'icon': 'error'
+                                                    })
+                                                }
+                                            });
+                                        }
                                     }
-                                    $(".btn-submit").removeClass("m-btn--custom m-loader m-loader--light m-loader--right");
-                                    $("#modal-scope_of_work-edit").modal("hide");
-                                    table.ajax.reload();
-                                    vmData.row = Object.assign({});
+                                    
                                 }
                             });
                             return false;
@@ -556,7 +685,7 @@
             }, checkLimit(e, original_limit){
                 var val = e.target.value;
 
-                if (val < original_limit) {
+                if (parseFloat(val) < parseFloat(original_limit)) {
                     toastr.error("New limit must be greater than " + original_limit, "Error ", 5000);
 
                     $(e.target).val(original_limit);
@@ -617,5 +746,224 @@
         }); 
         
         return index;
+    }
+
+    $(document).on('click', '.btnApprove', function(e){
+        $("#modal-scope-of-work-approve").modal();
+        tempTable.ajax.reload();
+    });
+
+    var tempTable = $("#table-sub_temp").DataTable({
+        deferLoading: true,
+        serverSide: true,
+        processing: true,
+        destroy: true,
+        retrieve: true,
+        ajax: {
+            url: "<?php echo base_url("scope/get_sub_temp"); ?>",
+            type: "post",
+            dataType: "json",
+            data: function (d) {
+                d.csrf_token = _csrf_hash;
+
+                return d;
+            }
+        },
+        columns: [
+            { data: 'sub_scope', visible: false },
+            { data: 'item', width: '40%' },
+            { data: 'limit', width: '13%' },
+            { data: 'original_value', width: '13%' },
+            { data: 'status', width: '10%', 
+                render: function (data) {
+                   return tableStatus(data);
+                }
+            },
+            { data: 'firstname', width: '18%',
+                render: function(data, type, row, meta){
+                    html = ``;
+
+                    html += `<p class="m-0"><strong>${row.name}</strong></p>`;
+                    html += `<p class="m-0">${ moment(row.created_at).format('LLL') }</p>`;
+
+                    return html;
+                }
+            },
+            { data: null, width: '5%',
+                render: function(data, type, row, meta) {
+                    var html = ``;
+                    var item = JSON.stringify(Object.assign({}, {'item': row.item, 'item_id': row.item_id, 'sub_id': row.sub_id }));
+
+                    html += `<button type="button" id="approve" class="btn btn-default m-btn m-btn--hover-success m-btn--icon m-btn--icon-only m-btn--pill btnApproving_authority mr-1" data-id="${row.id}" data-item='${item}'><i class="fa fa-thumbs-up"></i></button>`;
+
+                    html += `<button type="button" id="disapprove" class="btn btn-default m-btn m-btn--hover-danger m-btn--icon m-btn--icon-only m-btn--pill btnApproving_authority" data-id="${row.id}" data-item='${item}'><i class="fa fa-thumbs-down"></i></button>`;
+
+                    return html;
+                }
+            }
+        ],
+        drawCallback: function(settings){
+            var api = this.api();
+            var rows = api.rows({ page: 'current' }).nodes();
+            var last = null;
+    
+            api.column(0, { page: 'current' }).data().each(function (group, i) {
+                if (last !== group) {
+                    $(rows).eq(i).before(
+                        '<tr class="group">' +
+                            '<td colspan="6">' +
+                                'SUB SCOPE OF WORK: ' +group +
+                            '</td>' +
+                        '</tr>'
+                    );
+
+                    last = group;
+                }
+            });
+        }
+    });
+
+    function tableStatus(data){
+        switch(data) {
+            case 1:
+                html = '<span class="m-badge m-badge--success m-badge--wide text-white">Approved</span>';
+                break;
+            case 2:
+                html = '<span class="m-badge m-badge--danger m-badge--wide text-white">Disapproved</span>';
+                break;
+            case 3:
+                html = '<span class="m-badge m-badge--metal m-badge--wide text-white">Cancelled</span>';
+                break;
+            default:
+                html = '<span class="m-badge m-badge--warning m-badge--wide text-white">Pending</span>';
+                break;
+        }
+
+        return html;
+    }
+
+    $(document).on('click', '#approve', function(){
+        var id = $(this).data('id');
+        var item = $(this).data('item');
+
+        var html = '';
+
+        html += '<p>You are about to approve a new limit. Do you want to continue?</p>';
+        html += '<small><strong class="text-danger">Note:</strong> All item <strong>`' + item.item.toUpperCase() + '`</strong> with the same status of <strong class="text-warning">`PENDING`</strong> will be <strong class="text-danger">CANCELLED</strong>.</small>';
+
+        swal.fire({
+            title : 'Are you sure?',
+            html : html,
+            icon : 'question',
+            showCancelButton: true,
+            confirmButtonText: "Approve",
+            confirmButtonColor: "#3085d6",
+            cancelButtonColor: "#d33",
+            allowOutsideClick: false
+        }).then((result) => {
+            if (result.isConfirmed) {
+                $.ajax({
+                    url : '<?=base_url('scope/approve_temp') ?>',
+                    type : 'POST',
+                    datatype: 'JSON',
+                    data: {
+                        _csrf_token : _csrf_hash,
+                        id: id,
+                        item_id : item.item_id,
+                        status: 1,
+                        sub_id: item.sub_id
+                    },
+                    beforeSend: function (){
+                        $(".btn-submit").addClass("m-btn--custom m-loader m-loader--light m-loader--right");
+                    },
+                    success: function (response) {
+                        if (response.state) {
+                            swal.fire({
+                                title : 'Success',
+                                text : response.msg,
+                                icon : 'success',
+                                timer : 2000,
+                                showConfirmButton : false
+                            });
+
+                            checkForApproval();
+                            tempTable.ajax.reload();
+                            table.ajax.reload();
+                        } else {
+                            toastr.error(response.msg, "Approve Error.", {timeOut: 10000});
+                        }
+                    }
+                })
+            }
+        })
+    });
+
+    $(document).on('click', '#disapprove', function(){
+        var id = $(this).data('id');
+        var item = $(this).data('item');
+
+        var html = '';
+
+        html += '<p>You are about to disapprove a new limit. Do you want to continue?</p>';
+
+        swal.fire({
+            title : 'Are you sure?',
+            html : html,
+            icon : 'question',
+            showCancelButton: true,
+            confirmButtonText: "Disapprove",
+            confirmButtonColor: "#3085d6",
+            cancelButtonColor: "#d33",
+            allowOutsideClick: false
+        }).then((result) => {
+            if (result.isConfirmed) {
+                $.ajax({
+                    url : '<?=base_url('scope/disapprove_temp') ?>',
+                    type : 'POST',
+                    datatype: 'JSON',
+                    data: {
+                        _csrf_token : _csrf_hash,
+                        id: id,
+                        item_id : item.item_id,
+                        status: 2,
+                        sub_id: item.sub_id
+                    },
+                    beforeSend: function (){
+                        $(".btn-submit").addClass("m-btn--custom m-loader m-loader--light m-loader--right");
+                    },
+                    success: function (response) {
+                        if (response.state) {
+                            swal.fire({
+                                title : 'Success',
+                                text : response.msg,
+                                icon : 'success',
+                                timer : 2000,
+                                showConfirmButton : false
+                            });
+
+                            checkForApproval();
+                            tempTable.ajax.reload();
+                        } else {
+                            toastr.error(response.msg, "Disapprove Error.", {timeOut: 10000});
+                        }
+                    }
+                })
+            }
+        })
+    });
+    
+    checkForApproval();
+
+    function checkForApproval() {
+        $.ajax({
+            url: '<?=base_url('scope/check_for_approval') ?>',
+            type: 'GET',
+            datatype: 'JSON',
+            success: function (response) {
+                if (response.count > 0) {
+                    $("#notification-approval i").addClass("bell");
+                }
+            }
+        })
     }
 </script>
