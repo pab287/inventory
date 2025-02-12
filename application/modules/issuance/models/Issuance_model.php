@@ -348,6 +348,7 @@
 
                     $issuanceData = array(
                         'issuance_id' => $issuance_id,
+                        'has_scope' => $_getContentTemp["has_scope"],
                         'scope_id' => $_getContentTemp["scope_id"],
                         'sub_scope_id' => $_getContentTemp["sub_scope_id"],
                         "item" => $_getContentTemp["item"],

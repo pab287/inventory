@@ -734,5 +734,42 @@
 			return $query->num_rows();
 		}
 
+        function setEventLog($log_message = "", $user_action = "", $type = "success", $database = "", $table = "user", $table_name = "", $employeeId=null){
+            $tempUserId = isset($this->userdata["emp_id"]) && $this->userdata["emp_id"] ? $this->userdata["emp_id"]: 0;
+            if($employeeId){ $tempUserId = $employeeId; }
+            $data = array();
+            $data["type"] = $type;
+            $data['table_name'] = $table_name;
+            $data["user_action"] = $user_action;
+            $data["user_id"] = $tempUserId;
+            $data["log_message"] = $log_message;
+            $data["ip_address"] = $_SERVER["REMOTE_ADDR"];
+            $event_table = $table == "user" ? "user_logs_event" : "system_logs_event";
+            $addedLog = false;
+            if(is_array($database) && count($database) > 0){
+                foreach ($database as $db) {
+                    $tempAdded = $this->db->insert("{$db}.{$event_table}", $data);
+                    if($tempAdded){
+                        $this->setHistoryLogEventId($this->db->insert_id());
+                        $addedLog = true; 
+                    }
+                }
+            }else{
+                $tempAdded = $this->db->insert("{$database}.{$event_table}", $data);
+                if($tempAdded){ 
+                    $this->setHistoryLogEventId($this->db->insert_id());
+                    $addedLog = true; 
+                }
+            }
+            return $addedLog;
+        }
+
+        function setHistoryLogEventId($eventId=null){
+            if ($eventId) {
+                $this->historyEventId = $eventId;
+                return $this;
+            }
+        }
+
     }
 

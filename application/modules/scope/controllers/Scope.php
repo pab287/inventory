@@ -133,4 +133,11 @@
                 ->set_content_type("json")
                 ->set_output(json_encode($data));
         }
+
+        function get_scope_logs(){
+            $data = $this->scope->getScopeLogs();
+            $this->output
+                ->set_content_type("json")
+                ->set_output(json_encode($data));
+        }
     }

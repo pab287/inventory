@@ -141,7 +141,7 @@
                                     <div class="col-xs-12 col-md-3">
                                         <div class="form-group">
                                             <label>Limit</label>
-                                            <input class="form-control" name="limit_field[]" type="number" style="height: 35px;" data-validation="required" :value="item.limit" @blur="checkLimit($event, item.limit)">
+                                            <input class="form-control" name="limit_field[]" type="number" style="height: 35px;" data-validation="required" :value="item.limit" @blur="checkLimit($event, item)">
                                         </div>
                                     </div>
                                     <div class="col-xs-12 col-md-1">
@@ -215,7 +215,8 @@
 <div class="modal fade" id="modal-scope-of-work-approve" role="dialog" aria-hidden="true">
     <div class="modal-dialog modal-lg modal-dialog-centered" id="modal-xl" role="document">
         <div class="modal-content">
-            <div class="modal-header"><h5 class="modal-title">For Approval</h5>
+            <div class="modal-header">
+                <h5 class="modal-title">For Approval</h5>
                 <button type="button" class="close" data-dismiss="modal" aria-label="Close"><span aria-hidden="true">&times;</span></button>
             </div>
             <div class="modal-body">
@@ -231,12 +232,47 @@
                         </colgroup>
                         <thead>
                             <th></th>
+                            <th></th>
                             <th>Item</th>
                             <th>Limit</th>
                             <th>Original Limit</th>
                             <th>Status</th>
                             <th>Created By</th>
                             <th>Action</th>
+                        </thead>
+                        <tbody></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="modal-logs" role="dialog" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered" id="modal-xl" role="document">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Trail Logs</h5>
+                <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                    <span aria-hidden="true">&times;</span>
+                </button>
+            </div>
+            <div class="modal-body">
+                <div class="m_datatable m-datatable m-datatable--default m-datatable--loaded m-datatable--scroll">
+                    <table class="table table-striped table-bordered" id="table-logs" width="100%">
+                        <colgroup>
+                            <col width="20%" />
+                            <col width="45%" />
+                            <col width="10%" />
+                            <col width="10%" />
+                            <col width="15%" />
+                        </colgroup>
+                        <thead>
+                            <th>User</th>
+                            <th>Description</th>
+                            <th>Action</th>
+                            <th>Type</th>
+                            <th>Date</th>
                         </thead>
                         <tbody></tbody>
                     </table>
@@ -255,6 +291,15 @@
         animation-name: bell-ring;
         animation-duration: 2s;
         animation-iteration-count: infinite;
+    }
+
+    .swal2-input-label{
+        margin: 0 !important;
+        font-weight: 700;
+    }
+
+    .swal2-textarea{
+        margin-top: 5px !important;
     }
 
     @keyframes bell-ring {
@@ -453,89 +498,59 @@
                             select2ItemsEdit('#item-edit-1', true);
                         }, 500);
                     }
-
+                    
                     $.validate({
                         form : '#form-scope-edit',
                         lang: 'en',
                         onSuccess : function(form) {
-                            var data = $("#form-scope-edit").serialize();
+                            let has_deducted = false;
+                            var reason = '';
 
-                            $.each(selectedItemsEdit, function(index, value){
-                                data += "&item_field%5B%5D=" + value;
-                            });
+                            if (!vmData.isEmpty(vmData.deducted_items)) {
+                                has_deducted = true;
+                                var html = ``;
 
-                            $.ajax({
-                                url: form[0].action,
-                                type: "POST",
-                                data: data,
-                                beforeSend: function(){
-                                    $(".btn-submit").addClass("m-btn--custom m-loader m-loader--light m-loader--right");
-                                },
-                                success: function(data){
-                                    $(".btn-submit").removeClass("m-btn--custom m-loader m-loader--light m-loader--right");
-
-                                    if(data.state){
-                                        toastr.success(data.msg, "Notice", 5000);
-
-                                        $("#modal-scope_of_work-edit").modal("hide");
-                                        table.ajax.reload();
-                                        vmData.row = Object.assign({});
-
-                                    }else{
-                                        toastr.error(data.msg, "Notice", 5000);
-
-                                        if (typeof data.data !== 'undefined' && data.data) {
-                                            
+                                html += '<h5 style="text-align: left; ">ITEM(s)</h5>';
+                                html += '<ul style="text-align: left; list-style: none; padding: 0 0 5px">';
+                                $.each(vmData.deducted_items, function(index, value){
+                                    // html += `<li>${value.text}: <strong>${value.limit}</strong></li>`;
+                                    html += '<li style="margin-bottom: 10px">';
+                                        html += `<p class="m-0">${ value.text.toUpperCase() }</p>`;
+                                        html += `<p class="mb-0 mt-0 ml-2"><small><strong>Original Value:</strong> ${value.limit}</small> - <small><strong>Deducted Value:</strong> ${value.new_value}</small></p>`;
+                                    html += '</li>';
+                                });
+                                html += '</ul>';
+                                
+                                swal.fire({
+                                    title: "<h5>Found some item(s) with a deducted limit value. Still want to continue?</h5>",
+                                    html: html,
+                                    icon: "warning",
+                                    showCancelButton: true,
+                                    confirmButtonText: "Continue",
+                                    confirmButtonColor: "#3085d6",
+                                    cancelButtonColor: "#d33",
+                                    allowOutsideClick: false,
+                                    input: "textarea",
+                                    inputLabel: "REASON FOR DEDUCTING THE LIMIT VALUE",
+                                }).then((result) => {
+                                    if (result.isConfirmed) {
+                                        if (result.value) {
+                                            reason = result.value;
+                                            editSub(form, selectedItemsEdit, reason, json);
+                                        } else {
                                             Swal.fire({
-                                                title: "<h5>Found some item(s) with pending approval. Still want to continue?</h5>",
-                                                html: data.message,
-                                                icon: "question",
-                                                showCancelButton: true,
-                                                confirmButtonText: "Continue",
-                                                confirmButtonColor: "#3085d6",
-                                                cancelButtonColor: "#d33",
-                                                allowOutsideClick: false
-                                            }).then((result) => {
-                                                if (result.isConfirmed) {
-                                                    $.ajax({
-                                                        url: '<?=base_url('scope/save_for_approval') ?>',
-                                                        type: 'POST',
-                                                        datatype: 'JSON',
-                                                        data: {
-                                                            _csrf_token : _csrf_hash,
-                                                            data: data.data,
-                                                            id: json.data.id
-                                                        },
-                                                        beforeSend: function(){
-                                                            $(".btn-submit").addClass("m-btn--custom m-loader m-loader--light m-loader--right");
-                                                        },
-                                                        success: function(response){
-                                                            $(".btn-submit").removeClass("m-btn--custom m-loader m-loader--light m-loader--right");
-
-                                                            if (response.state) {
-                                                                toastr.success(response.msg, "Notice", 5000);
-
-                                                                $("#modal-scope_of_work-edit").modal("hide");
-                                                                table.ajax.reload();
-                                                                vmData.row = Object.assign({});
-                                                            } else {
-                                                                toastr.error(response.msg, "Notice", 5000);
-                                                            }
-                                                        }
-                                                    });
-                                                } else {
-                                                    Swal.fire({
-                                                        'title': 'Cancelled',
-                                                        'text': 'Updated item limit will not be saved for approval.',
-                                                        'icon': 'error'
-                                                    })
-                                                }
-                                            });
+                                                'title': 'Reason is required.',
+                                                'text': 'Updated item limit will not be saved for approval.',
+                                                'icon': 'warning'
+                                            })
                                         }
                                     }
-                                    
-                                }
-                            });
+                                })
+                            }
+
+                            if (!has_deducted) {
+                                editSub(form, selectedItemsEdit, '', json);
+                            }
                             return false;
                         },
                     });
@@ -546,6 +561,91 @@
             
         });	
     });
+
+    function editSub(form, select2ItemsEdit, reason = '', json){
+        var data = $("#form-scope-edit").serialize();
+
+        $.each(selectedItemsEdit, function(index, value){
+            data += "&item_field%5B%5D=" + value;
+        });
+
+        if (reason && reason != '') {
+            data += "&reason=" + reason;
+        }
+
+        $.ajax({
+            url: form[0].action,
+            type: "POST",
+            data: data,
+            beforeSend: function(){
+                $(".btn-submit").addClass("m-btn--custom m-loader m-loader--light m-loader--right");
+            },
+            success: function(data){
+                $(".btn-submit").removeClass("m-btn--custom m-loader m-loader--light m-loader--right");
+
+                if(data.state){
+                    toastr.success(data.msg, "Notice", 5000);
+
+                    $("#modal-scope_of_work-edit").modal("hide");
+                    table.ajax.reload();
+                    vmData.row = Object.assign({});
+
+                }else{
+                    toastr.error(data.msg, "Notice", 5000);
+
+                    if (typeof data.data !== 'undefined' && data.data) {
+                        
+                        Swal.fire({
+                            title: "<h5>Found some item(s) with pending approval. Still want to continue?</h5>",
+                            html: data.message,
+                            icon: "question",
+                            showCancelButton: true,
+                            confirmButtonText: "Continue",
+                            confirmButtonColor: "#3085d6",
+                            cancelButtonColor: "#d33",
+                            allowOutsideClick: false
+                        }).then((result) => {
+                            if (result.isConfirmed) {
+                                $.ajax({
+                                    url: '<?=base_url('scope/save_for_approval') ?>',
+                                    type: 'POST',
+                                    datatype: 'JSON',
+                                    data: {
+                                        _csrf_token : _csrf_hash,
+                                        data: data.data,
+                                        id: json.data.id
+                                    },
+                                    beforeSend: function(){
+                                        $(".btn-submit").addClass("m-btn--custom m-loader m-loader--light m-loader--right");
+                                    },
+                                    success: function(response){
+                                        $(".btn-submit").removeClass("m-btn--custom m-loader m-loader--light m-loader--right");
+
+                                        if (response.state) {
+                                            toastr.success(response.msg, "Notice", 5000);
+
+                                            $("#modal-scope_of_work-edit").modal("hide");
+                                            table.ajax.reload();
+                                            vmData.row = Object.assign({});
+                                        } else {
+                                            toastr.error(response.msg, "Notice", 5000);
+                                        }
+                                    }
+                                });
+                            } else {
+                                Swal.fire({
+                                    'title': 'Cancelled',
+                                    'text': 'Updated item limit will not be saved for approval.',
+                                    'icon': 'error'
+                                })
+                            }
+                        });
+                    }
+                }
+                
+            }
+        });
+    }
 
     $('#number-only').keypress( function(e){
         var charCode = (e.which) ? e.which : e.keyCode    
@@ -678,19 +778,75 @@
 
     var vmData = new Vue({
         el: "#modal-scope_of_work-edit",
-        data: { row: {}, limit_count: 0 },
+        data: { row: {}, limit_count: 0, deducted_items: [] },
         methods: {
             isEmpty(arr){
                 return jQuery.isEmptyObject(arr) ? true : false;
-            }, checkLimit(e, original_limit){
+            }, checkLimit(e, arr){
+                var instance = this;
                 var val = e.target.value;
 
-                if (parseFloat(val) < parseFloat(original_limit)) {
-                    toastr.error("New limit must be greater than " + original_limit, "Error ", 5000);
+                if (typeof _currentActions !== "undefined" && jQuery.inArray("approving_authority", _currentActions) == -1) {
+                    if (parseFloat(val) < parseFloat(arr.limit)) {
+                        var total_remaining = parseFloat(arr.limit) - parseFloat(arr.issued_qty);
 
-                    $(e.target).val(original_limit);
-                    return false;
+                        if (parseFloat(val) > parseFloat(total_remaining) && parseFloat(arr.issued_qty) > 0) {
+
+                            swal.fire({
+                                title: 'Cannot exceed total remaining quantity.',
+                                text: 'Remaining quantity: ' + total_remaining,
+                                icon: 'warning',
+                                showConfirmButton: true,
+                            });
+                            
+                            $(e.target).val(arr.limit);
+                        } else {
+                            if (!instance.hasDuplicate(instance.deducted_items, arr.item)){
+                                arr.new_value = val;
+                                instance.deducted_items.push(arr);
+                            } else {
+                                var index = instance.getIndex(instance.deducted_items, arr.item);
+                                
+                                arr.new_value = val;
+                                instance.deducted_items[index] = arr;
+                            }
+                        }
+                    }
+                } else {
+                    if (parseFloat(val) < parseFloat(arr.limit)) {
+                        var total_remaining = parseFloat(arr.limit) - parseFloat(arr.issued_qty);
+
+                        if (parseFloat(val) > parseFloat(total_remaining) && parseFloat(arr.issued_qty) > 0) {
+                            swal.fire({
+                                title: 'Cannot exceed total remaining quantity.',
+                                text: 'Remaining quantity: ' + total_remaining,
+                                icon: 'warning',
+                                showConfirmButton: true,
+                            });
+                            
+                            $(e.target).val(arr.limit);
+                        }
+                    }
                 }
+            }, hasDuplicate(arr, val){
+                for (const obj of arr) {
+                    if (parseInt(obj.item) == parseInt(val)) {
+                        return true;
+                    }
+                }
+
+                return false;
+            }, getIndex(arr, val){
+                var index; 
+        
+                arr.findIndex(function (entry, i) { 
+                    if (entry.item == val) { 
+                        index = i; 
+                        return true; 
+                    } 
+                }); 
+                
+                return index;
             }
         }
     });
@@ -769,8 +925,10 @@
                 return d;
             }
         },
+        order: [[ 1, "desc" ]],
         columns: [
             { data: 'sub_scope', visible: false },
+            { data: 'created_at', visible: false },
             { data: 'item', width: '40%' },
             { data: 'limit', width: '13%' },
             { data: 'original_value', width: '13%' },
@@ -952,7 +1110,9 @@
         })
     });
     
-    checkForApproval();
+    if(typeof _currentActions !== "undefined" && jQuery.inArray("approving_authority", _currentActions) !== -1){
+        checkForApproval();
+    }
 
     function checkForApproval() {
         $.ajax({
@@ -962,8 +1122,57 @@
             success: function (response) {
                 if (response.count > 0) {
                     $("#notification-approval i").addClass("bell");
+                    $("#notification-approval").show();
+                } else {
+                    $("#notification-approval i").removeClass("bell");
+                    $("#notification-approval").hide();
                 }
             }
         })
     }
+
+    $(document).ready(function() {
+        $(window).keydown(function(event){
+            if( (event.keyCode == 13)) {
+                event.preventDefault();
+                return false;
+            }
+        });
+    });
+
+    $(document).on('click', '#approval-logs', function(){
+
+        $("#modal-logs").modal();
+        logTable.ajax.reload();
+    });
+    
+    var logTable = $("#table-logs").DataTable({
+        deferLoading: true,
+        serverSide: true,
+        processing: true,
+        destroy: true,
+        retrieve: true,
+        ajax: {
+            url: "<?php echo base_url("scope/get_scope_logs"); ?>",
+            type: "post",
+            dataType: "json",
+            data: function (d) {
+                d.csrf_token = _csrf_hash;
+
+                return d;
+            }
+        },
+        order: [[ 4, "desc" ]],
+        columns: [
+            { data: "name", },
+            { data: "log_message", },
+            { data: "user_action", },
+            { data: "type", },
+            { data: "created_at", 
+                render: function (data) {
+                   return moment(data).format('LLL');
+                }
+            },
+        ]
+    });
 </script>
