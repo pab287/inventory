@@ -173,6 +173,11 @@
             $post["logged_id"] = $userData["logged_in"]["id"];
             //$post["running_balance"] = $issuance_bal['running_balance'];
             unset($post["cb_negative_variance_input"], $post["pi_id"], $post["pi_contents_id"]);
+
+            if (!isset($post['has_scope'])) {
+                unset($post['scope_id'], $post['sub_scope_id']);
+            }
+
             if ($cb === 1) {
                 $post["pi_contents_id"] = $pi_contents_id;
             }

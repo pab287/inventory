@@ -550,12 +550,12 @@
     var _issuanceChargedTo = [];
     let _issuanceApprovedBy = null;
     let _issuancewon = null;
-    var selectedItem = 0;
+    let selectedItem = 0;
 
-    var scopeItemLimit = 0;
-    var issuanceItemTotal = 0;
-    var totalAllowedItem = null;
-    var _subScopeItems = [];
+    let scopeItemLimit = 0;
+    let issuanceItemTotal = 0;
+    let totalAllowedItem = null;
+    let _subScopeItems = [];
 
     var _tempItems = <?php echo json_encode($this->crud->getCollection(array(), "items")); ?>;
 
@@ -1170,6 +1170,12 @@
 
         $(".has_scope").css('display', 'none');
         $('.qty-error').html('');
+
+        selectedItem = 0;
+        scopeItemLimit = 0;
+        issuanceItemTotal = 0;
+        totalAllowedItem = null;
+        _subScopeItems = [];
     });
 
     function select2Scope(targetElement, select2Destroy = false, formData = {}){
@@ -1282,36 +1288,39 @@
     $(".qty").keyup( function(e){
         var charCode = (e.which) ? e.which : e.keyCode;
         var num = this.value;
+        var hasScope = $("#has-scope").is(':checked');
 
-        if (num == 0 || num == ''){
-            $(".qty-error").html('');
-            $("#form-item-new .btnSave").attr('disabled', true);
-        } else {
-            if (typeof totalAllowedItem != 'undefined' && totalAllowedItem != null) {
-                if (parseFloat(num) > parseFloat(totalAllowedItem)) {
-                    var html = ``;
-        
-                    html += `<div class="alert alert-danger mt-2" role="alert">`;
-                        if (issuanceItemTotal == 0) {
-                            html += `<small>The entered Quantity is greater than the item limit of the "Scope of Work"! </small>`;
-                        } else {
-                            html += `The entered Quantity is greater than the total allowed quantity due to the item has already an issuance.`;
-                        }
-        
-                        html += `<br><small><strong>Note:</strong></small>`;
-                        html += `<br><small><strong>Item Limit: ${scopeItemLimit}</strong></small>`;
-        
-                        if (issuanceItemTotal > 0) {
-                            html += `<br><small><strong>Issuance Total Quantity: ${issuanceItemTotal}</strong></small>`;
-                            html += `<br><small><strong>Total Allowed Quantity: ${totalAllowedItem}</strong></small>`;
-                        }
-                    html += '</div>';
-        
-                    $('.qty-error').html(html);
-                    $("#form-item-new .btnSave").prop('disabled', true);
-                } else {
-                    $(".qty-error").html('');
-                    $("#form-item-new .btnSave").prop('disabled', false);
+        if (typeof scopeItemLimit !== 'undefined' && typeof issuanceItemTotal !== 'undefined' && typeof totalAllowedItem !== 'undefined' && typeof hasScope !== 'undefined' && hasScope == 1) {
+            if (num == 0 || num == ''){
+                $(".qty-error").html('');
+                $("#form-item-new .btnSave").attr('disabled', true);
+            } else {
+                if (typeof totalAllowedItem != 'undefined' && totalAllowedItem != null) {
+                    if (parseFloat(num) > parseFloat(totalAllowedItem)) {
+                        var html = ``;
+            
+                        html += `<div class="alert alert-danger mt-2" role="alert">`;
+                            if (issuanceItemTotal == 0) {
+                                html += `<small>The entered Quantity is greater than the item limit of the "Scope of Work"! </small>`;
+                            } else {
+                                html += `The entered Quantity is greater than the total allowed quantity due to the item has already an issuance.`;
+                            }
+            
+                            html += `<br><small><strong>Note:</strong></small>`;
+                            html += `<br><small><strong>Item Limit: ${scopeItemLimit}</strong></small>`;
+            
+                            if (issuanceItemTotal > 0) {
+                                html += `<br><small><strong>Issuance Total Quantity: ${issuanceItemTotal}</strong></small>`;
+                                html += `<br><small><strong>Total Allowed Quantity: ${totalAllowedItem}</strong></small>`;
+                            }
+                        html += '</div>';
+            
+                        $('.qty-error').html(html);
+                        $("#form-item-new .btnSave").prop('disabled', true);
+                    } else {
+                        $(".qty-error").html('');
+                        $("#form-item-new .btnSave").prop('disabled', false);
+                    }
                 }
             }
         }
@@ -1425,42 +1434,45 @@
             var className = targetElement == '#sub-scope' ? (targetElement == '#sub-scope-scan' ? '.qty-scan' : '.qty') : '.update-qty';
 
             var num = $('.qty').val();
+            var hasScope = $("#has-scope").is(':checked');
 
             scopeItemLimit = parseFloat(data.scopeItemLimit);
             issuanceItemTotal = parseFloat(data.issuanceItemTotal);
             totalAllowedItem = data.totalAllowedItem;
 
-            if(num == 0 || num == ''){
-                $('.qty-error').html('');
-                $("#form-item-new .btnSave").attr('disabled', false);
-            } else {
-
-                if (typeof totalAllowedItem !== 'undefined'  && totalAllowedItem != null) {
-                    if (parseFloat(num) > parseFloat(totalAllowedItem)) {
-                        var html = ``;
+            if (typeof data.scopeItemLimit !== 'undefined' && typeof data.issuanceItemTotal !== 'undefined' && typeof data.totalAllowedItem !== 'undefined' && typeof hasScope !== 'undefined' && hasScope == 1) {
+                if(num == 0 || num == ''){
+                    $('.qty-error').html('');
+                    $("#form-item-new .btnSave").attr('disabled', false);
+                } else {
     
-                        html += `<div class="alert alert-danger mt-2" role="alert">`;
-                            if (issuanceItemTotal == 0) {
-                                html += `<small>The entered Quantity is greater than the item limit of the "Scope of Work"! </small>`;
-                            } else {
-                                html += `The entered Quantity is greater than the total allowed quantity due to the item has already an issuance.`;
-                            }
-    
-                            html += `<br><small><strong>Note:</strong></small>`;
-                            html += `<br><small><strong>Item Limit: ${scopeItemLimit}</strong></small>`;
-    
-                            if (issuanceItemTotal > 0) {
-                                html += `<br><small><strong>Issuance Total Quantity: ${issuanceItemTotal}</strong></small>`;
-                                html += `<br><small><strong>Total Allowed Quantity: ${totalAllowedItem}</strong></small>`;
-                            }
-                        html += '</div>'
-    
-                        $('.qty-error').html(html);
-                        $("#form-item-new .btnSave").attr('disabled', false);    
-                    } else {
-                        $('.qty-error').html('');
-                    
-                        $("#form-item-new .btnSave").attr('disabled', false);
+                    if (typeof totalAllowedItem !== 'undefined'  && totalAllowedItem != null) {
+                        if (parseFloat(num) > parseFloat(totalAllowedItem)) {
+                            var html = ``;
+        
+                            html += `<div class="alert alert-danger mt-2" role="alert">`;
+                                if (issuanceItemTotal == 0) {
+                                    html += `<small>The entered Quantity is greater than the item limit of the "Scope of Work"! </small>`;
+                                } else {
+                                    html += `The entered Quantity is greater than the total allowed quantity due to the item has already an issuance.`;
+                                }
+        
+                                html += `<br><small><strong>Note:</strong></small>`;
+                                html += `<br><small><strong>Item Limit: ${scopeItemLimit}</strong></small>`;
+        
+                                if (issuanceItemTotal > 0) {
+                                    html += `<br><small><strong>Issuance Total Quantity: ${issuanceItemTotal}</strong></small>`;
+                                    html += `<br><small><strong>Total Allowed Quantity: ${totalAllowedItem}</strong></small>`;
+                                }
+                            html += '</div>'
+        
+                            $('.qty-error').html(html);
+                            $("#form-item-new .btnSave").attr('disabled', false);    
+                        } else {
+                            $('.qty-error').html('');
+                        
+                            $("#form-item-new .btnSave").attr('disabled', false);
+                        }
                     }
                 }
             }
@@ -1495,6 +1507,12 @@
 
     function toggleScope(){
         var hasScope = $("#has-scope").is(':checked');
+
+        selectedItem = 0;
+        scopeItemLimit = 0;
+        issuanceItemTotal = 0;
+        totalAllowedItem = null;
+        _subScopeItems = [];
 
         if (hasScope){
             $(".has_scope").slideDown();
