@@ -94,7 +94,7 @@
                     </div>
 				</div>
 				<div class="modal-footer">
-					<button type="submit" class="btn btn-primary btn-submit btnSave">Save</button>
+					<button type="submit" class="btn btn-primary btn-submit btnNew">Save</button>
 					<button class="btn btn-danger" data-dismiss="modal">Cancel</button>
 				</div>
 			</form>
@@ -223,7 +223,8 @@
                 <div class="m_datatable m-datatable m-datatable--default m-datatable--loaded m-datatable--scroll">
                     <table class="table table-striped table-bordered" id="table-sub_temp" width="100%">
                         <colgroup>
-                            <col width="40%" />
+                            <col width="30%" />
+                            <col width="10%" />
                             <col width="10%" />
                             <col width="10%" />
                             <col width="10%" />
@@ -236,6 +237,7 @@
                             <th>Item</th>
                             <th>Limit</th>
                             <th>Original Limit</th>
+                            <th>Reason</th>
                             <th>Status</th>
                             <th>Created By</th>
                             <th>Action</th>
@@ -932,6 +934,11 @@
             { data: 'item', width: '40%' },
             { data: 'limit', width: '13%' },
             { data: 'original_value', width: '13%' },
+            { data: 'reason', width: '10%',
+                render: function (data) {
+                    return data ?? ' --- ';
+                }
+            },
             { data: 'status', width: '10%', 
                 render: function (data) {
                    return tableStatus(data);
@@ -969,7 +976,7 @@
                 if (last !== group) {
                     $(rows).eq(i).before(
                         '<tr class="group">' +
-                            '<td colspan="6">' +
+                            '<td colspan="7">' +
                                 'SUB SCOPE OF WORK: ' +group +
                             '</td>' +
                         '</tr>'

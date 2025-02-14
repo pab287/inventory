@@ -267,7 +267,7 @@
                     $meta = @unserialize($rs->item_limit_meta);
                     $rs->temp = $this->getSubTem($rs->id);
 
-                    $rs->item_limit_meta = $this->getItem($meta, $rs->parent_id, $rs->id);
+                    $rs->item_limit_meta = $this->getItem($meta, $rs->parent_id, $rs->id, 'table');
 
                     $arrData[$key] = $rs;
                 }
@@ -333,7 +333,7 @@
                 }
 
                 foreach($post['limit_field'] as $key => $row){
-                    $tempArray[$key]['limit'] = $row;
+                    $tempArray[$key]['limit'] = number_format($row, 2, '.', '');
                 }
                 
                 $data = array(
@@ -402,7 +402,7 @@
                 }
 
                 foreach($post['limit_field'] as $key => $row){
-                    $tempArray[$key]['limit'] = $row;
+                    $tempArray[$key]['limit'] = number_format($row, 2, '.', '');
                 }
 
                 if (in_array("approving_authority", $this->currentActions)) {
@@ -427,7 +427,7 @@
                         }
 
                         if (isset($check_diff['changed']) && $check_diff['changed']) {
-                            $newMsg .= 'Employee changed following item(s): ';
+                            $msg = 'Employee changed following item(s): ';
                             $tempMessage = array();
 
                             foreach($check_diff['changed'] as $changed) {
@@ -471,131 +471,164 @@
                         $_temp = array();
                         $check_diff = $this->getDifference($tempArray, $original);
 
-                        if (isset($check_diff['new']) && $check_diff['new']) {
-                            $_temp = array_merge($original, $check_diff['new']);
-                            $msg = 'Employee added new following item(s): ';
-                            $tempMessage = array();
-
-                            foreach($check_diff['new'] as $new) {
-                                $tempMessage[] = '<strong>'.$this->getItemName($new['item']).'</strong>' . ' with BOQ of <strong>' . $new['limit'] . ' ' . $this->getItemUnit($new['item']) . '</strong>.';
-                            }
-
-                            $msg .= implode(', ', $tempMessage);
-                            
+                        if (empty($check_diff)) {
                             $data = array(
                                 'parent_id' => $post['scope'],
                                 'code' => trim($post['code']),
                                 'description' => trim($post['description']),
-                                'item_limit_meta' => @serialize($_temp),
                                 'status' => $post['status'],
-                                'updated_by' => $this->getLoggedInUser()['id'],
+                                'updated_by' => $this->loggedUser['emp_id'],
                                 'updated_dt' => date('Y-m-d H:i:s')
                             );
-                    
+            
                             $this->db->where('id', $id);
                             $query = $this->db->update($this->subTable, $data);
-                    
+            
                             if($query){
-                                $this->core_layout->setEventLog($msg, 'New Items', 'success', $this->database, 'user', $this->subTable);
                                 $resultSet['state'] = true;
                                 $resultSet['msg'] = 'Successfully updated current Sub Scope of Work';
-                    
+            
                                 $this->core_layout->saveLog("Successfully updated Sub Scope of Work with db id `$id`", $this->loggedUserName);
                             }else{
                                 $resultSet['state'] = false;
                                 $resultSet['msg'] = 'Failed to update Current Sub Scope of Work.';
-                    
+            
                                 $this->core_layout->saveLog("Failed to update Sub Scope of Work with db id `$id`", $this->loggedUserName);
-                                $this->core_layout->setEventLog($msg, 'New Items', 'error', $this->database, 'system', $this->subTable);
                             }
-                        }
-
-                        if (isset($check_diff['changed']) && $check_diff['changed']) {
-                            $itemIds = array();
-                            $tempItem = array();
-
-                            foreach($check_diff['changed'] as $changed) {
-                                array_push($itemIds, $changed['item']);
+                        } else {
+                            if (isset($check_diff['new']) && $check_diff['new']) {
+                                $_temp = array_merge($original, $check_diff['new']);
+                                $msg = 'Employee added new following item(s): ';
+                                $tempMessage = array();
+    
+                                foreach($check_diff['new'] as $new) {
+                                    $tempMessage[] = '<strong>'.$this->getItemName($new['item']).'</strong>' . ' with BOQ of <strong>' . $new['limit'] . ' ' . $this->getItemUnit($new['item']) . '</strong>.';
+                                }
+    
+                                $msg .= implode(', ', $tempMessage);
+                                
+                                $data = array(
+                                    'parent_id' => $post['scope'],
+                                    'code' => trim($post['code']),
+                                    'description' => trim($post['description']),
+                                    'item_limit_meta' => @serialize($_temp),
+                                    'status' => $post['status'],
+                                    'updated_by' => $this->getLoggedInUser()['id'],
+                                    'updated_dt' => date('Y-m-d H:i:s')
+                                );
+                        
+                                $this->db->where('id', $id);
+                                $query = $this->db->update($this->subTable, $data);
+                        
+                                if($query){
+                                    $this->core_layout->setEventLog($msg, 'New Items', 'success', $this->database, 'user', $this->subTable);
+                                    $resultSet['state'] = true;
+                                    $resultSet['msg'] = 'Successfully updated current Sub Scope of Work';
+                        
+                                    $this->core_layout->saveLog("Successfully updated Sub Scope of Work with db id `$id`", $this->loggedUserName);
+                                }else{
+                                    $resultSet['state'] = false;
+                                    $resultSet['msg'] = 'Failed to update Current Sub Scope of Work.';
+                        
+                                    $this->core_layout->saveLog("Failed to update Sub Scope of Work with db id `$id`", $this->loggedUserName);
+                                    $this->core_layout->setEventLog($msg, 'New Items', 'error', $this->database, 'system', $this->subTable);
+                                }
                             }
-
-                            foreach($check_diff['changed'] as $key => $changed) {
-                                if ($changed['original_value'] > $changed['value']) {
-                                    if (isset($post['reason']) && $post['reason']) {
-                                        $check_diff['changed'][$key]['reason'] = $post['reason'];
+    
+                            if (isset($check_diff['changed']) && $check_diff['changed']) {
+                                $itemIds = array();
+                                $tempItem = array();
+    
+                                foreach($check_diff['changed'] as $changed) {
+                                    array_push($itemIds, $changed['item']);
+                                }
+    
+                                foreach($check_diff['changed'] as $key => $changed) {
+                                    if ($changed['original_value'] > $changed['value']) {
+                                        if (isset($post['reason']) && $post['reason']) {
+                                            $check_diff['changed'][$key]['reason'] = $post['reason'];
+                                        }
                                     }
                                 }
-                            }
-
-                            $this->db->select('id, item_id, value, original_value, created_by, created_at');
-                            $this->db->where('sub_id', $id);
-                            $this->db->where_in('item_id', $itemIds);
-                            $this->db->where('status', 0);
-                            $this->db->from($this->subTempTable);
-                            $this->db->order_by("id", 'desc');
-                            $check = $this->db->get();
-                            
-                            if ($check->num_rows() > 0) {
-
-                                $msg = '<div class="text-left">';
-                                    $msg .= "<h3>ITEM(S): </h3>";
-                                $msg .= '</div>';
-
-                                $msg .= "<ul style='text-align: left; list-style: none; padding: 0 0 0 5px'>";
-                                foreach($check->result() as $row) {
-                                    $_item = $this->db->select('id, CONCAT(sku, " | ", name) as text')->get_where($this->itemTable, array('id' => $row->item_id))->row();
-
-                                    $this->db->reset_query();
-
-                                    $_name = $this->db->select('CONCAT(firstname, " ", lastname) as name')->get_where($this->employeeTable, array('id' => $row->created_by))->row();
-                                    $tempname = $_name->name ?: 'No Employee Name';
-
-                                    $msg .= "<li><strong>".strtoupper($_item->text)."</strong> with pending value of <strong>{$row->value}</strong> is created by <strong>" . strtoupper($tempname) . "</strong> at <strong>" . strtoupper(date('F d, Y h:i A', strtotime($row->created_at))) . "</strong></li>";
-                                }
-
-                                $msg .= '</ul>';
-
-                                $resultSet['data'] = $check_diff;
-                                $resultSet['state'] = false;
-                                $resultSet['msg'] = 'Update Item limit has already a pending approval.';
-                                $resultSet['message'] = $msg;
-                            } else {
-                                $saved = false;
-                                $msg = 'Employee set the item BOQ for approval of the following item(s): ';
-                                $reason = "";
-                                $tempMessage = array();
-
-                                foreach($check_diff['changed'] as $changed) {
-                                    $data = array(
-                                        'sub_id' => $id,
-                                        'item_id' => $changed['item'],
-                                        'value' => $changed['value'],
-                                        'original_value' => $changed['original_value'],
-                                        'reason' => isset($post['reason']) && $post['reason'] ? $post['reason'] : NULL,
-                                        'created_by' => $this->loggedUser['emp_id'],
-                                        'created_at' => date('Y-m-d H:i:s')
-                                    );
-
-                                    $tempMessage[] = '<strong>'.$this->getItemName($changed['item']).'</strong>' . ' has been changed from <strong>' . $changed['original_value'] . '</strong> to <strong>' . $changed['value'] . ' ' . $this->getItemUnit($changed['item']) . '</strong>';
-
-                                    $saved = $this->db->insert($this->subTempTable, $data);
-                                }
-
-                                $reason = isset($post['reason']) && $post['reason'] ? $post['reason'] : NULL;
-
-                                $msg .= implode(', ', $tempMessage);
-
-                                if (isset($reason) && $reason) {
-                                    $msg .= ' with reason of <strong>' . $reason . '</strong>.';
-                                }
-
-                                if ($saved) {
-                                    $this->core_layout->setEventLog($msg, 'For Approval', 'success', $this->database, 'user', $this->subTable);
-                                    $resultSet['state'] = true;
-                                    $resultSet['msg'] = 'Updated Item Limit is set for Approval.';
-                                } else {
-                                    $this->core_layout->setEventLog($msg, 'For Approval', 'error', $this->database, 'system', $this->subTable);
+    
+                                $this->db->select('id, item_id, value, original_value, created_by, created_at');
+                                $this->db->where('sub_id', $id);
+                                $this->db->where_in('item_id', $itemIds);
+                                $this->db->where('status', 0);
+                                $this->db->from($this->subTempTable);
+                                $this->db->order_by("id", 'desc');
+                                $check = $this->db->get();
+                                
+                                if ($check->num_rows() > 0) {
+    
+                                    $msg = '<div class="text-left">';
+                                        $msg .= "<h3>ITEM(S): </h3>";
+                                    $msg .= '</div>';
+    
+                                    $msg .= "<ul style='text-align: left; list-style: none; padding: 0 0 0 5px'>";
+                                    foreach($check->result() as $row) {
+                                        $_item = $this->db->select('id, CONCAT(sku, " | ", name) as text')->get_where($this->itemTable, array('id' => $row->item_id))->row();
+    
+                                        $this->db->reset_query();
+    
+                                        $_name = $this->db->select('CONCAT(firstname, " ", lastname) as name')->get_where($this->employeeTable, array('id' => $row->created_by))->row();
+                                        $tempname = $_name->name ?: 'No Employee Name';
+    
+                                        $msg .= "<li><strong>".strtoupper($_item->text)."</strong> with pending value of <strong>{$row->value}</strong> is created by <strong>" . strtoupper($tempname) . "</strong> at <strong>" . strtoupper(date('F d, Y h:i A', strtotime($row->created_at))) . "</strong></li>";
+                                    }
+    
+                                    $msg .= '</ul>';
+    
+                                    $resultSet['data'] = $check_diff['changed'];
                                     $resultSet['state'] = false;
-                                    $resultSet['msg'] = 'Failed to add the updated item limit.';
+                                    $resultSet['msg'] = 'Update Item limit has already a pending approval.';
+                                    $resultSet['message'] = $msg;
+                                } else {
+                                    $saved = false;
+                                    $msg = 'Employee set the item BOQ for approval of the following item(s): ';
+                                    $reason = "";
+                                    $tempMessage = array();
+    
+                                    foreach($check_diff['changed'] as $changed) {
+                                        $_reason = null;
+                                        if (isset($post['reason']) && $post['reason']) {
+                                            if ($changed['value'] < $changed['original_value']) {
+                                                $_reason = $post['reason'];
+                                            }
+                                        }
+
+                                        $data = array(
+                                            'sub_id' => $id,
+                                            'item_id' => $changed['item'],
+                                            'value' => $changed['value'],
+                                            'original_value' => $changed['original_value'],
+                                            'reason' => $_reason,
+                                            'created_by' => $this->loggedUser['emp_id'],
+                                            'created_at' => date('Y-m-d H:i:s')
+                                        );
+    
+                                        $tempMessage[] = '<strong>'.$this->getItemName($changed['item']).'</strong>' . ' has been changed from <strong>' . $changed['original_value'] . '</strong> to <strong>' . $changed['value'] . ' ' . $this->getItemUnit($changed['item']) . '</strong>';
+    
+                                        $saved = $this->db->insert($this->subTempTable, $data);
+                                    }
+    
+                                    $reason = isset($post['reason']) && $post['reason'] ? $post['reason'] : NULL;
+    
+                                    $msg .= implode(', ', $tempMessage);
+    
+                                    if (isset($reason) && $reason) {
+                                        $msg .= ' with reason of <strong>' . $reason . '</strong>.';
+                                    }
+    
+                                    if ($saved) {
+                                        $this->core_layout->setEventLog($msg, 'For Approval', 'success', $this->database, 'user', $this->subTable);
+                                        $resultSet['state'] = true;
+                                        $resultSet['msg'] = 'Updated Item Limit is set for Approval.';
+                                    } else {
+                                        $this->core_layout->setEventLog($msg, 'For Approval', 'error', $this->database, 'system', $this->subTable);
+                                        $resultSet['state'] = false;
+                                        $resultSet['msg'] = 'Failed to add the updated item limit.';
+                                    }
                                 }
                             }
                         }
@@ -632,7 +665,7 @@
             return $query->result();
         }
 
-        function getItem($arr = array(), $parentId, $id){
+        function getItem($arr = array(), $parentId, $id, $type = null){
             $result = array();
 
             $arrData = array();
@@ -648,7 +681,8 @@
                         ->row();
 
                     $rs['text'] = $_item->text;
-                    $rs['issued_qty'] = isset($_issuedItem->total_issued_qty) && $_issuedItem->total_issued_qty ? $_issuedItem->total_issued_qty : 0;
+                    $rs['limit'] = $type ? number_format($rs['limit'], 2) : number_format($rs['limit'], 2,'.','');
+                    $rs['issued_qty'] = isset($_issuedItem->total_issued_qty) && $_issuedItem->total_issued_qty ? number_format($_issuedItem->total_issued_qty, 2,'.','') : 0;
                     $arrData[$key] = $rs;
                 }
 
@@ -733,12 +767,19 @@
                     $msg = 'Employee set the item BOQ for approval of the following item(s): ';
 
                     foreach($post['data']['changed'] as $row) {
+                        $_reason = null;
+                        if (isset($row['reason']) && $row['reason']) {
+                            if ($row['value'] < $row['original_value']) {
+                                $_reason = $row['reason'];
+                            }
+                        }
+
                         $data = array(
                             'sub_id' => $post['id'],
                             'item_id' => $row['item'],
                             'value' => $row['value'],
                             'original_value' => $row['original_value'],
-                            'reason' => isset($row['reason']) && $row['reason'] ? $row['reason'] : NULL,
+                            'reason' => $_reason,
                             'created_by' => $this->loggedUser['emp_id'],
                             'created_at' => date('Y-m-d H:i:s')
                         );
@@ -803,7 +844,7 @@
             $result = array();
             $filterFields = array('c.firstname', 'c.lastname', 'b.name', 'b.sku', 'CONCAT(c.firstname, " ", c.lastname)');
 
-            $this->db->select('a.id, a.value as limit, a.original_value, a.status, a.created_by, a.created_at, a.sub_id, a.item_id, CONCAT(b.name, " | ", b.sku) as item, CONCAT(c.firstname, " ", c.lastname) as name, UPPER(CONCAT(d.code, " | ", d.description)) as sub_scope');
+            $this->db->select('a.id, a.value as limit, a.original_value, a.status, a.created_by, a.created_at, a.sub_id, a.item_id, a.reason, CONCAT(b.name, " | ", b.sku) as item, CONCAT(c.firstname, " ", c.lastname) as name, UPPER(CONCAT(d.code, " | ", d.description)) as sub_scope');
             $this->db->join($this->itemTable.' as b', 'b.id = a.item_id', 'LEFT');
             $this->db->join($this->employeeTable.' as c', 'c.id = a.created_by', 'LEFT');
             $this->db->join($this->subTable.' as d', 'd.id = a.sub_id', 'LEFT');
@@ -958,7 +999,11 @@
             $this->db->where('id', $post['id']);
             $query = $this->db->update($this->subTempTable, $data);
 
-            $msg = 'Employee approved new BOQ for item <strong>' . $this->getItemName($post['item_id']) . '</strong> in <strong>' . $this->getSubName($post['sub_id']) . '</strong> from <strong>' . $temps->original_value . '</strong> to <strong>' . $temps->value . ' ' . $this->getItemUnit($post['item_id']) .'</strong>.';
+            $msg = 'Employee disapproved new BOQ for item <strong>' . $this->getItemName($post['item_id']) . '</strong> in <strong>' . $this->getSubName($post['sub_id']) . '</strong> from <strong>' . $temps->original_value . '</strong> to <strong>' . $temps->value . ' ' . $this->getItemUnit($post['item_id']) .'</strong>';
+
+            if (isset($temps->reason) && $temps->reason) {
+                $msg .= ' with reason of <strong>' . $temps->reason . '</strong>';
+            }
 
             if($query) {
                 $result['state'] = true;

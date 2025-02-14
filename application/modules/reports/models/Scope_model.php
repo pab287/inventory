@@ -82,9 +82,10 @@
                         $v['text'] = $_item->text;
                         $v['scope'] = strtoupper($rs->scope);
                         $v['sub_scope'] = strtoupper($rs->sub_scope);
-                        $v['total'] = $_total->total ?? 0;
+                        $v['total'] = number_format($_total->total, 2) ?? 0;
                         $v['overall_total'] = $post['generate_total'] == 'percentage' ? $total_percentage.'%' : number_format($total_remaining, 2);
                         $v['chartText'] = $v['sub_scope']. ' - '.$v['text'];
+                        $v['limit'] = number_format($v['limit'], 2);
 
                         $arrData[$k] = $v;
                     }

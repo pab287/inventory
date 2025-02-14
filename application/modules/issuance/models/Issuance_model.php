@@ -311,8 +311,8 @@
             // $this->db->select('*');
             // $this->db->where('item', $item);
             // $query = $this->db->get('issuance_contents_temp');
-
-            $query = $this->db->query("SELECT * FROM issuance_contents_temp WHERE item = {$item}");
+            $loggedId = $this->session->userdata('logged_in')['id'];
+            $query = $this->db->query("SELECT * FROM issuance_contents_temp WHERE item = {$item} AND logged_id = {$loggedId}");
             return $query->num_rows() == 0 ? true : false;
             // $res = ($query->num_rows() == 0) ? true : false;
             // return $res;
