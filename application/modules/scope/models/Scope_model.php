@@ -763,10 +763,11 @@
             $reason = "";
 
             if (isset($post) && $post) {
-                if (isset($post['data']['changed']) && $post['data']['changed']) {
+
+                if (isset($post['data']) && $post['data']) {
                     $msg = 'Employee set the item BOQ for approval of the following item(s): ';
 
-                    foreach($post['data']['changed'] as $row) {
+                    foreach($post['data'] as $row) {
                         $_reason = null;
                         if (isset($row['reason']) && $row['reason']) {
                             if ($row['value'] < $row['original_value']) {

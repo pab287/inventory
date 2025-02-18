@@ -565,20 +565,20 @@
     });
 
     function editSub(form, select2ItemsEdit, reason = '', json){
-        var data = $("#form-scope-edit").serialize();
+        var _data = $("#form-scope-edit").serialize();
 
         $.each(selectedItemsEdit, function(index, value){
-            data += "&item_field%5B%5D=" + value;
+            _data += "&item_field%5B%5D=" + value;
         });
 
         if (reason && reason != '') {
-            data += "&reason=" + reason;
+            _data += "&reason=" + reason;
         }
 
         $.ajax({
             url: form[0].action,
             type: "POST",
-            data: data,
+            data: _data,
             beforeSend: function(){
                 $(".btn-submit").addClass("m-btn--custom m-loader m-loader--light m-loader--right");
             },
