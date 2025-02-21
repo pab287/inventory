@@ -423,7 +423,7 @@
 
                             $newMsg .= implode(', ', $tempMessage);
 
-                            $this->core_layout->setEventLog($msg, 'New Items', 'update', $this->database, 'user', $this->subTable);
+                            $this->core_layout->setEventLog($newMsg, 'New Items', 'update', $this->database, 'user', $this->subTable);
                         }
 
                         if (isset($check_diff['changed']) && $check_diff['changed']) {

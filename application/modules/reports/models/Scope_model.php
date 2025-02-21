@@ -51,7 +51,6 @@
             $this->db->select("a.id as sub_scope_id, CONCAT(b.code, ' | ', b.description) as scope, b.id as scope_id, CONCAT(a.code, ' | ', a.description) as sub_scope, item_limit_meta");
             $this->db->from($this->subScopeTable.' as a');
             $this->db->join($this->scopeTable.' as b', 'b.id = a.parent_id', 'LEFT');
-            // $this->db->join($this->issuanceContentTable.' c', 'c.sub_scope_id = a.id', 'LEFT');
 
             if(isset($post['sub_scope']) && $post['sub_scope']){
                 $this->db->where('a.id', $post['sub_scope']);
@@ -76,7 +75,7 @@
                         $_total = $this->db->select('IFNULL(SUM(qty), 0) as total')->get_where($this->issuanceContentTable, array('scope_id' => $rs->scope_id, 'sub_scope_id' => $rs->sub_scope_id, 'item' => $v['item']))->row();
 
                         $total_remaining = $v['limit'] - $_total->total;
-                        $num = $this->getPercentage($_total->total, $v['limit']);
+                        $num = $this->getPercentage($total_remaining, $v['limit'], $_total->total);
                         $total_percentage = round($num, 2);
 
                         $v['text'] = $_item->text;
@@ -171,13 +170,13 @@
             return $result;
         }
 
-        function getPercentage($issued, $limit){
+        function getPercentage($remaining, $limit, $issued){
             if ($issued == 0) {
                 return 100; // Avoid division by zero
             }
             if ($issued == $limit) {
                 return 0; // Special case: If issued equals limit, return 0%
             }
-            return ($issued / $limit) * 100;
+            return ($remaining / $limit) * 100;
         }
     }

@@ -371,6 +371,7 @@
                         </div>
                     </div>
 
+                    <div id="alert-exceeds-total-scope-limit"></div>
                     <div id="alert-exceeds-allowed-qty"></div>
                     <div id="alert-exceeds-variance"></div>
                 </div>
@@ -501,6 +502,7 @@
                         </div>
                     </div>
 
+                    <div id="update-alert-exceeds-total-scope-limit"></div>
                     <div id="update-item-alert-exceeds-allowed-qty"></div>
                     <div id="update-alert-exceeds-variance"></div>
                 </div>
@@ -528,6 +530,9 @@
     _itemList = <?php echo json_encode($itemCollection); ?>;
     <?php endif; ?>
     const cbPositiveVariance = $("#cb-positive-variance");
+    let _total_scope_limit = false;
+    let _total_scope_limit_in_temp = false;
+    let _current_selected_qty = 0;
 
     let has_max_qty_setting = false;
 
@@ -725,6 +730,9 @@
                     $("input[name=total_received]").val(data.received);
                     $("input[name=allowed_qty]").val(data.allowed_qty);
 
+                    _total_scope_limit = data.total_scope_limit;
+                    _total_scope_limit_in_temp = data.total_item_limit_in_temp;
+                    _current_selected_qty = data.current_item_qty;
                     has_max_qty_setting = data.has_max_qty_setting;
 
                     if (data.has_max_qty_setting) {
@@ -744,6 +752,42 @@
                         }
                     } else {
                         $("#with-max-qty-setting").fadeOut();
+                    }
+
+                    if (_total_scope_limit) {
+                        var qty = $("#qty").val();
+                        const _current_total_qty = parseFloat(_total_scope_limit) - parseFloat(_current_selected_qty);
+                        const _tempTotal = parseFloat(_current_total_qty) - (parseFloat(_total_scope_limit_in_temp) || 0);
+
+                        if (qty > 0) {
+                            if (parseFloat(qty) > parseFloat(_tempTotal)) {
+                                let html = ``;
+    
+                                html += `<div class="alert alert-danger m-alert m-alert--air m-alert--outline m-alert--outline-2x fade show mt-2" role="alert">`;
+                                    html += `The quantity you entered has exceeded the total scope budget. Please create an extension request.<br>`;
+    
+                                    html += `<b>Total Budget:</b> ${_total_scope_limit}<br>`;
+                                    html += `<b>Current Quantity:</b> ${_current_selected_qty}<br>`;
+
+                                    if (_total_scope_limit_in_temp) {
+                                        html += `<b>Current Added Quantity:</b> ${_total_scope_limit_in_temp}<br>`;
+                                    } 
+
+                                    if (_current_total_qty > 0) {
+                                        html += `<b>Total Allowable:</b> ${_current_total_qty}<br>`;
+                                    }
+    
+                                html += `</div>`;
+    
+                                $("#alert-exceeds-total-scope-limit").empty().append(html);
+                                $("#modal-item-lookup button[type=submit]").attr("disabled", true);
+                            } else {
+                                $("#alert-exceeds-total-scope-limit").find(".alert").alert("close");
+                                $("#modal-item-lookup button[type=submit]").attr("disabled", false);
+                            }
+                        }
+                    } else {
+                        $("#alert-exceeds-total-scope-limit").find(".alert").alert("close");
                     }
 
                     // enable positive variance checkbox
@@ -855,6 +899,10 @@
                     getItemVarianceFromPi(pi_id, item_id, "update");
                 });
 
+            _total_scope_limit = false;
+            _total_scope_limit_in_temp = false;
+            _current_selected_qty = false;
+
             $.ajax({
                 url: "<?php echo site_url("receiving/get_item"); ?>",
                 type: "post",
@@ -897,6 +945,9 @@
                             $("#update-physical-inventory-variance").removeAttr("data-validation").val("");
                         }*/
 
+                        _total_scope_limit = json.total_scope_limit;
+                        _total_scope_limit_in_temp = json.total_item_limit_in_temp;
+                        _current_selected_qty = json.current_item_qty;
                         has_max_qty_setting = json.has_max_qty_setting;
 
                         if (json.has_max_qty_setting) {
@@ -1289,6 +1340,36 @@
                         }
                     }
 
+                    if (_total_scope_limit) {
+                        const _current_total_qty = parseFloat(_total_scope_limit) - parseFloat(_current_selected_qty);
+                        const _tempTotal = parseFloat(_current_total_qty) - (parseFloat(_total_scope_limit_in_temp) || 0);
+                        if (parseFloat(qty) > parseFloat(_tempTotal)) {
+                            let html = ``;
+
+                            html += `<div class="alert alert-danger m-alert m-alert--air m-alert--outline m-alert--outline-2x fade show mt-2" role="alert">`;
+                                html += `The quantity you entered has exceeded the total scope budget. Please create an extension request.<br>`;
+
+                                if (_total_scope_limit_in_temp) {
+                                    html += `<b>Total Budget:</b> ${_total_scope_limit}<br>`;
+                                    html += `<b>Current Quantity:</b> ${_current_selected_qty}<br>`;
+                                    html += `<b>Current Added Quantity:</b> ${_total_scope_limit_in_temp}<br>`;
+                                    html += `<b>Total Allowable:</b> ${_tempTotal}`;
+                                } else {
+                                    html += `<b>Total Budget:</b> ${_total_scope_limit}<br>`;
+                                    html += `<b>Current Quantity:</b> ${_current_selected_qty}<br>`;
+                                    html += `<b>Total Allowable:</b> ${_current_total_qty}<br>`;
+                                }
+
+                            html += `</div>`;
+
+                            $("#alert-exceeds-total-scope-limit").empty().append(html);
+                            $("#modal-item-lookup button[type=submit]").attr("disabled", true);
+                        } else {
+                            $("#alert-exceeds-total-scope-limit").find(".alert").alert("close");
+                            $("#modal-item-lookup button[type=submit]").attr("disabled", false);
+                        }
+                    }
+
                 }, doneTypingInterval);
             }
         });
@@ -1361,6 +1442,36 @@
                     }
                 }
             }
+
+            if (_total_scope_limit) {
+                const _current_total_qty = parseFloat(_total_scope_limit) - parseFloat(_current_selected_qty);
+                const _tempTotal = parseFloat(_current_total_qty) - (parseFloat(_total_scope_limit_in_temp) || 0);
+                if (parseFloat(qty) > parseFloat(_tempTotal)) {
+                    let html = ``;
+
+                    html += `<div class="alert alert-danger m-alert m-alert--air m-alert--outline m-alert--outline-2x fade show mt-2" role="alert">`;
+                        html += `The quantity you entered has exceeded the total scope budget. Please create an extension request.<br>`;
+
+                        if (_total_scope_limit_in_temp) {
+                            html += `<b>Total Budget:</b> ${_total_scope_limit}<br>`;
+                            html += `<b>Current Quantity:</b> ${_current_selected_qty}<br>`;
+                            html += `<b>Current Added Quantity:</b> ${_total_scope_limit_in_temp}<br>`;
+                            html += `<b>Total Allowable:</b> ${_tempTotal}`;
+                        } else {
+                            html += `<b>Total Budget:</b> ${_total_scope_limit}<br>`;
+                            html += `<b>Current Quantity:</b> ${_current_selected_qty}<br>`;
+                            html += `<b>Total Allowable:</b> ${_current_total_qty}<br>`;
+                        }
+
+                    html += `</div>`;
+
+                    $("#update-alert-exceeds-total-scope-limit").empty().append(html);
+                    $("#_modalItemEdit button[type=submit]").attr("disabled", true);
+                } else {
+                    $("#update-alert-exceeds-total-scope-limit").find(".alert").alert("close");
+                    $("#_modalItemEdit button[type=submit]").attr("disabled", false);
+                }
+            }
         });
     
     $("#add-expiration-date").daterangepicker({
@@ -1389,5 +1500,12 @@
         $(this).val(picker.startDate.format('YYYY/MM/DD'));
     }).on('cancel.daterangepicker', function(ev, picker) {
         $(this).val('');
+    });
+
+    $("#modal-item-lookup").on("show.bs.modal", function () {
+        $("#modal-item-lookup").find("form")[0].reset();
+        $("#item-collection").val('').trigger('change');
+        $("#alert-exceeds-total-scope-limit").empty();
+        $("#modal-item-lookup button[type=submit]").attr("disabled", false);
     });
 </script>

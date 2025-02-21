@@ -558,6 +558,7 @@
     let _subScopeItems = [];
 
     var _tempItems = <?php echo json_encode($this->crud->getCollection(array(), "items")); ?>;
+    var _scopeItems = <?php echo json_encode($this->core_layout->get_scope_items()); ?>
 
     <?php if(isset($issuanceReceiver) && $issuanceReceiver): ?>
         _issuanceReceiver = <?php echo json_encode($issuanceReceiver); ?>;
@@ -1155,21 +1156,23 @@
             }
         });
 
+    //here
     jQuery(document).on('click', '.openAddModal', function(){
-
-        selectedItem = 0;
-
         $("#form-item-new").trigger('reset');
-        var _temp = [];
+        let _temp = [];
         $.each(_tempItems, function(i, v) {
-            v.text = v.name;
-            _temp.push(v);
+
+            if (!_scopeItems.includes(v.id)) {
+                v.text = v.name;
+                _temp.push(v);
+            }
         });
 
-        select2Item('#item-collection', true, _tempItems);
+        select2Item('#item-collection', true, _temp);
 
         $(".has_scope").css('display', 'none');
         $('.qty-error').html('');
+        $("#form-item-new .btnSave").attr('disabled', false);
 
         selectedItem = 0;
         scopeItemLimit = 0;
@@ -1301,17 +1304,17 @@
             
                         html += `<div class="alert alert-danger mt-2" role="alert">`;
                             if (issuanceItemTotal == 0) {
-                                html += `<small>The entered Quantity is greater than the item limit of the "Scope of Work"! </small>`;
+                                html += `<small>The entered Quantity is more than the allowable quantity. </small>`;
                             } else {
-                                html += `The entered Quantity is greater than the total allowed quantity due to the item has already an issuance.`;
+                                html += `The entered Quantity is more than the total allowable quantity.`;
                             }
             
                             html += `<br><small><strong>Note:</strong></small>`;
-                            html += `<br><small><strong>Item Limit: ${scopeItemLimit}</strong></small>`;
+                            html += `<br><small><strong>Budget: ${scopeItemLimit}</strong></small>`;
             
                             if (issuanceItemTotal > 0) {
-                                html += `<br><small><strong>Issuance Total Quantity: ${issuanceItemTotal}</strong></small>`;
-                                html += `<br><small><strong>Total Allowed Quantity: ${totalAllowedItem}</strong></small>`;
+                                html += `<br><small><strong>Total Quantity Issued: ${issuanceItemTotal}</strong></small>`;
+                                html += `<br><small><strong>Remaining Balance: ${totalAllowedItem}</strong></small>`;
                             }
                         html += '</div>';
             
@@ -1341,17 +1344,17 @@
                 var html = ``;
                 html += `<div class="alert alert-danger mt-2" role="alert">`;
                     if (issuanceItemTotal == 0) {
-                        html += `<small>The entered Quantity is greater than the item limit of the "Scope of Work"! </small>`;
+                        html += `<small>The entered Quantity is more than the allowable quantity. </small>`;
                     } else {
-                        html += `The entered Quantity is greater than the total allowed quantity due to the item has already an issuance.`;
+                        html += `The entered Quantity is more than the total allowable quantity.`;
                     }
 
                     html += `<br><small><strong>Note:</strong></small>`;
-                    html += `<br><small><strong>Item Limit: ${scopeItemLimit}</strong></small>`;
+                    html += `<br><small><strong>Budget: ${scopeItemLimit}</strong></small>`;
 
                     if (issuanceItemTotal > 0) {
-                        html += `<br><small><strong>Issuance Total Quantity: ${issuanceItemTotal}</strong></small>`;
-                        html += `<br><small><strong>Total Allowed Quantity: ${totalAllowedItem}</strong></small>`;
+                        html += `<br><small><strong>Total Quantity Issued: ${issuanceItemTotal}</strong></small>`;
+                        html += `<br><small><strong>Remaining Balance: ${totalAllowedItem}</strong></small>`;
                     }
                 html += '</div>';
 
@@ -1452,17 +1455,17 @@
         
                             html += `<div class="alert alert-danger mt-2" role="alert">`;
                                 if (issuanceItemTotal == 0) {
-                                    html += `<small>The entered Quantity is greater than the item limit of the "Scope of Work"! </small>`;
+                                    html += `<small>The entered Quantity is more than the allowable quantity. </small>`;
                                 } else {
-                                    html += `The entered Quantity is greater than the total allowed quantity due to the item has already an issuance.`;
+                                    html += `The entered Quantity is more than the total allowable quantity.`;
                                 }
         
                                 html += `<br><small><strong>Note:</strong></small>`;
-                                html += `<br><small><strong>Item Limit: ${scopeItemLimit}</strong></small>`;
+                                html += `<br><small><strong>Budget: ${scopeItemLimit}</strong></small>`;
         
                                 if (issuanceItemTotal > 0) {
-                                    html += `<br><small><strong>Issuance Total Quantity: ${issuanceItemTotal}</strong></small>`;
-                                    html += `<br><small><strong>Total Allowed Quantity: ${totalAllowedItem}</strong></small>`;
+                                    html += `<br><small><strong>Total Quantity Issued: ${issuanceItemTotal}</strong></small>`;
+                                    html += `<br><small><strong>Remaining Balance: ${totalAllowedItem}</strong></small>`;
                                 }
                             html += '</div>'
         
@@ -1513,6 +1516,7 @@
         issuanceItemTotal = 0;
         totalAllowedItem = null;
         _subScopeItems = [];
+        $("#form-item-new .btnSave").attr('disabled', false);
 
         if (hasScope){
             $(".has_scope").slideDown();
@@ -1524,10 +1528,18 @@
             select2Item('#item-collection', true);
         }else{
             $(".has_scope").slideUp();
-
             $("#item-collection").attr('disabled', false);
 
-            select2Item('#item-collection', true, _tempItems);
+            let _temp = [];
+            $.each(_tempItems, function(i, v) {
+
+                if (!_scopeItems.includes(v.id)) {
+                    v.text = v.name;
+                    _temp.push(v);
+                }
+            });
+
+            select2Item('#item-collection', true, _temp);
             $('.qty-error').html('');
         }
 

@@ -771,5 +771,30 @@
             }
         }
 
+        function get_scope_items(){
+            $result = array();
+            
+            $this->db->select("item_limit_meta");
+            $this->db->from('scope_of_work_sub');
+            $this->db->where("status", 1);
+            $query = $this->db->get();
+
+            if ($query->num_rows() > 0) {
+                foreach ($query->result() as $row) {
+                    $meta = @unserialize($row->item_limit_meta);
+
+                    if (is_array($meta) && count($meta) > 0) {
+                        foreach ($meta as $key => $value) {
+                            $result[] = $value['item'];
+                        }
+                    }
+                }
+            }
+
+            array_unique($result);
+            
+            return $result;
+        }
+
     }
 

@@ -81,6 +81,7 @@
         }
 
         function getItemData($post = array()) {
+            $userData = $this->session->userdata();
             $query = $this->db->query("SELECT items.id,items.name,items.sku,items.qty, UCASE(uom.uom_code) uom_code, max_qty
                                        FROM items LEFT JOIN uom ON items.unit = uom.id WHERE items.id = {$post['id']}");
             $total_received = $this->getItemTotalReceivedQty($post["id"]);
@@ -95,12 +96,19 @@
                 }
             }
 
+            $total_scope_limit = $this->getItemTotalScopeLimit($post["id"]) ? $this->getItemTotalScopeLimit($post["id"]) : false;
+            $total_item_limit_in_temp = $this->getItemTotalScopeLimitInTemp($post["id"], $userData["logged_in"]["id"]) ? $this->getItemTotalScopeLimitInTemp($post["id"], $userData["logged_in"]["id"]) : false;
+            $currentQty = $this->db->select("qty")->get_where("items", array("id" => $post["id"]))->row();
+
             return
                 array(
                     "details" => $item,
                     "received" => number_format($total_received, 2),
                     "allowed_qty" => number_format($allowed_qty, 2),
-                    "has_max_qty_setting" => (doubleval($item["max_qty"]) > 0)
+                    "has_max_qty_setting" => (doubleval($item["max_qty"]) > 0),
+                    'total_scope_limit' => $total_scope_limit,
+                    'total_item_limit_in_temp' => $total_item_limit_in_temp,
+                    'current_item_qty' => $currentQty->qty
                 );
         }
 
@@ -591,7 +599,7 @@
             $post = $this->input->post();
             $resultarray = array();
             $query = $this->db->query("SELECT receiving_contents_temp.id,receiving_contents_temp.qty, items.max_qty,receiving_contents_temp.item,
-                receiving_contents_temp.unit_price,items.name,items.sku,uom.uom_code, receiving_contents_temp.pi_contents_id, date_format(receiving_contents_temp.expiration_date, '%Y/%m/%d') as expiration_date FROM 
+                receiving_contents_temp.unit_price, receiving_contents_temp.logged_id, items.name,items.sku,uom.uom_code, receiving_contents_temp.pi_contents_id, date_format(receiving_contents_temp.expiration_date, '%Y/%m/%d') as expiration_date FROM 
                 ((receiving_contents_temp INNER JOIN items ON receiving_contents_temp.item = items.id) 
                 LEFT JOIN uom ON uom.id = items.unit) WHERE receiving_contents_temp.id = {$post['id']}");
 
@@ -608,6 +616,11 @@
                 }
             }
 
+            $total_scope_limit = $this->getItemTotalScopeLimit($rc_contents["item"]) ? $this->getItemTotalScopeLimit($rc_contents["item"]) : false;
+            $total_item_limit_in_temp = $this->getItemTotalScopeLimitInTemp($rc_contents["item"], $rc_contents['logged_id']) ? $this->getItemTotalScopeLimitInTemp($rc_contents["item"], $rc_contents['logged_id']) : false;
+            $currentQty = $this->db->select("qty")->get_where("items", array("id" => $rc_contents["item"]))->row();
+
+            //here
             if ($query) {
                 $pi = $this->db
                     ->select("pi.id id, pi.ref_no")
@@ -622,6 +635,9 @@
                 $resultarray["allowed_qty"] = number_format($allowed_qty, 2);
                 $resultarray["has_max_qty_setting"] = (doubleval($rc_contents["max_qty"]) > 0);
                 $resultarray["pi"] = $pi;
+                $resultarray['total_scope_limit'] = $total_scope_limit;
+                $resultarray['total_item_limit_in_temp'] = $total_item_limit_in_temp;
+                $resultarray['current_item_qty'] = $currentQty->qty ?? 0;
             } else {
                 $resultarray["response"] = FALSE;
                 $resultarray["value"] = "Error processing request.";
@@ -629,6 +645,9 @@
                 $resultarray["allowed_qty"] = 0;
                 $resultarray["has_max_qty_setting"] = false;
                 $resultarray["pi"] = null;
+                $resultarray['total_scope_limit'] = false;
+                $resultarray['total_item_limit_in_temp'] = false;
+                $resultarray['current_item_qty'] = 0;
             }
 
             return $resultarray;
@@ -1175,5 +1194,41 @@
 				return $this->disapproveCancel($post["id"]);
 			}
 		}
+
+        function getItemTotalScopeLimit($id) {
+            $total = null;
+            $_tempTotal = 0;
+
+            $this->db->select('item_limit_meta');
+            $this->db->where('status', 1);
+            $this->db->from('scope_of_work_sub');
+            $query = $this->db->get();
+
+            if ($query->num_rows() > 0) {
+                foreach ($query->result() as $row) {
+                    $meta = @unserialize($row->item_limit_meta);
+
+                    if (is_array($meta)) {
+                        foreach ($meta as $key => $value) {
+                            if ($value['item'] == $id) {
+                                $_tempTotal += $value['limit'];
+                            }
+                        }
+                    }
+                }
+            }
+
+            return $_tempTotal;
+        }
+
+        function getItemTotalScopeLimitInTemp($id, $logged_id) {
+            $this->db->select('SUM(qty) as total');
+            $this->db->where('item', $id);
+            $this->db->where('logged_id', $logged_id);
+            $this->db->from('receiving_contents_temp');
+            $query = $this->db->get();
+
+            return floatval($query->row()->total);
+        }
 
     }

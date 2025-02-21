@@ -79,7 +79,7 @@
                             <div class="col-xs-12 col-md-3">
                                 <div class="form-group">
                                     <label>Limit</label>
-                                    <input class="form-control" name="limit_field[]" type="number" style="height: 35px;" data-validation="required">
+                                    <input class="form-control" name="limit_field[]" type="number" step="any" style="height: 35px;" data-validation="required">
                                 </div>
                             </div>
                             <div class="col-xs-12 col-md-1">
@@ -141,7 +141,7 @@
                                     <div class="col-xs-12 col-md-3">
                                         <div class="form-group">
                                             <label>Limit</label>
-                                            <input class="form-control" name="limit_field[]" type="number" style="height: 35px;" data-validation="required" :value="item.limit" @blur="checkLimit($event, item)">
+                                            <input class="form-control" name="limit_field[]" type="number" style="height: 35px;" data-validation="required" step="any" :value="item.limit" @blur="checkLimit($event, item)">
                                         </div>
                                     </div>
                                     <div class="col-xs-12 col-md-1">
