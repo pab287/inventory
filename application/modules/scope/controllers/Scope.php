@@ -140,4 +140,39 @@
                 ->set_content_type("json")
                 ->set_output(json_encode($data));
         }
+        
+        function add_tag(){
+            $data = $this->scope->addTag();
+            $this->output
+                ->set_content_type("json")
+                ->set_output(json_encode($data));
+        }
+        
+        function get_scope_tags(){
+            $data = $this->scope->getScopeTags();
+            $this->output
+                ->set_content_type("json")
+                ->set_output(json_encode($data));
+        }
+        
+        function get_tag($id = 0){
+            $data = $this->scope->getTag($id);
+            $this->output
+                ->set_content_type("json")
+                ->set_output(json_encode($data));
+        }
+
+        function edit_tag(){
+            $data = $this->scope->editTag();
+            $this->output
+                ->set_content_type("json")
+                ->set_output(json_encode($data));
+        }
+
+        function get_all_tag(){
+            $data = $this->scope->getAllTag();
+            $this->output
+                ->set_content_type("json")
+                ->set_output(json_encode($data));
+        }
     }

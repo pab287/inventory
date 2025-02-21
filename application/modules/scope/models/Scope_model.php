@@ -15,6 +15,7 @@
         protected $database = '';
         protected $logTable = 'user_logs_event';
         protected $uomTable = 'uom';
+        protected $tagTable = 'scope_of_work_tags';
 
         public function __construct() {
             parent::__construct();
@@ -57,7 +58,7 @@
             $filterFields = array('description', 'code');
             $resultset = array();
 
-            $this->db->select('id, code, description, status');
+            $this->db->select('id, code, description, status, tags');
             $this->db->from($this->table);
             
             if($search){
@@ -84,6 +85,15 @@
                 $arrData = array();
                 foreach( $query->result() as $key => $row ){
                     $row->subs = $this->getAllSub($row->id);
+                    
+                    $meta = @unserialize($row->tags);
+                    $tags = array();
+
+                    if (is_array($meta)) {
+                        $tags = $this->getTags($meta, 'table');
+                    }
+
+                    $row->tags = $tags;
 
                     $arrData[$key] = $row;
                 }
@@ -126,6 +136,7 @@
                 $data = array(
                     'code' => trim($post['code']),
                     'description' => trim($post['description']),
+                    'tags' => serialize($post['project']),
                     'created_by' => $this->loggedUser['emp_id'],
                     'added_dt' => date('Y-m-d H:i:s')
                 );
@@ -157,13 +168,21 @@
         function getScope($id){
             $resultSet = array();
 
-            $this->db->select('id, code, description, status');
+            $this->db->select('id, code, description, status, tags');
             $this->db->where('id', $id);
             $query = $this->db->from($this->table)->get();
 
             if($query->num_rows() > 0){
+                $row = $query->row();
+
+                $row->tags = @unserialize($row->tags);
+
+                if (is_array($row->tags)) {
+                    $row->tags = $this->getTags($row->tags);
+                }
+
                 $resultSet['response'] = true;
-                $resultSet['data'] = $query->row();
+                $resultSet['data'] = $row;
             }else{
                 $resultSet['response'] = false;
                 $resultSet['msg'] = 'Failed to fetch data.';
@@ -183,6 +202,7 @@
                 $data = array(
                     'code' => trim($post['code']),
                     'description' => trim($post['description']),
+                    'tags' => serialize($post['project']),
                     'updated_by' => $this->loggedUser['emp_id'],
                     'status' => $post['status'],
                     'updated_dt' => date('Y-m-d H:i:s')
@@ -1160,5 +1180,208 @@
             }
 
             return strtoupper($result);
+        }
+
+        function addTag(){
+            $resultSet = array();
+            $post = $this->input->post();
+
+            $checkCode = $this->db->get_where($this->tagTable, array('UPPER(code)' => trim(strtoupper($post['code']))));
+
+            if ($checkCode->num_rows() > 0) {
+                $resultSet['state'] = false;
+                $resultSet['msg'] = 'Code already exist!';
+            } else {
+                $data = array(
+                    'code' => trim(strtoupper($post['code'])),
+                    'description' => trim($post['description']),
+                    'created_at' => date('Y-m-d H:i:s'),
+                    'created_by' => $this->loggedUser['emp_id'],
+                );
+
+                $code = trim($post['code']);
+                $description = trim($post['description']);
+
+                $query = $this->db->insert($this->tagTable, $data);
+
+                if($query){
+                    $resultSet['state'] = true;
+                    $resultSet['msg'] = 'Successfully Added Project Tag';
+
+                    $this->core_layout->saveLog("Added new Project Tag `$description` with code `$code`", $this->loggedUserName);
+                }else{
+                    $resultSet['state'] = false;
+                    $resultSet['msg'] = 'Failed to add new Project Tag.';
+
+                    $this->core_layout->saveLog("Failed to add new Project Tag `$description` with code `$code`", $this->loggedUserName);
+                }
+            }
+
+            return $resultSet;
+        }
+
+        function getScopeTags(){
+            $resultset = array();
+            $post = $this->input->post();
+            $order_val = array(array("column"=>"0", "dir"=>"desc"));
+            $search = (isset($post["search"]['value']) && $post["search"]['value']) ? $post["search"]['value'] : false;
+            $limit = (isset($post["length"]) && $post["length"]) ? $post["length"] : 10;
+            $offset = (isset($post["start"]) && $post["start"]) ? $post["start"] : 0;
+            $sortBy =  (isset($post["columns"]) && $post["columns"])? $post["columns"]: 1;
+            $sortOrder = (isset($post["order"]) && $post["order"]) ? $post["order"] : $order_val;
+
+            $rowCount = 0;
+            $rowData = array();
+
+            $rowData = $this->get_tags_item($limit, $offset, $sortBy, $sortOrder, $search);
+            $rowCount = $this->get_tags_item_count($search);
+
+            $resultset["recordsTotal"] = $rowCount;
+            $resultset["recordsFiltered"] = $rowCount;
+            $resultset["data"] = $rowData;
+
+            return $resultset;
+        }
+
+        function get_tags_item($limit, $offset, $sortBy, $sortOrder, $search = null){
+            $result = array();
+            $filterFields = array('code', 'description');
+
+            $this->db->select("id, code, description, status, created_at, created_by");
+            $this->db->from($this->tagTable.' as a');
+
+            if($search){
+                $this->db->group_start();
+                foreach ($filterFields as $key => $field) {
+                    if ($key == 0) {
+                        $this->db->like($field, $search, "both");
+                    } else {
+                        $this->db->or_like($field, $search, "both");
+                    }
+                }
+                $this->db->group_end();
+            }
+
+            if($limit != -1){
+                $this->db->limit($limit, $offset);
+            }
+
+            $i = $sortOrder[0]['column'];
+            $this->db->order_by($sortBy[$i]['data'], $sortOrder[0]['dir']);
+            $query = $this->db->get();
+
+            if ($query->num_rows() > 0) {
+                $result = $query->result();
+            }
+
+            return $result;
+        }
+
+        function get_tags_item_count($search = null) {
+            $result = array();
+            $filterFields = array('code', 'description');
+
+            $this->db->select("id, code, description, created_at, created_by");
+            $this->db->from($this->tagTable.' as a');
+
+            if($search){
+                $this->db->group_start();
+                foreach ($filterFields as $key => $field) {
+                    if ($key == 0) {
+                        $this->db->like($field, $search, "both");
+                    } else {
+                        $this->db->or_like($field, $search, "both");
+                    }
+                }
+                $this->db->group_end();
+            }
+
+            $query = $this->db->get();
+            return $query->num_rows();
+        }
+
+        function getTag($id){
+            $resultSet = array();
+
+            $this->db->select('id, code, description, status');
+            $this->db->where('id', $id);
+            $query = $this->db->from($this->tagTable)->get();
+
+            if($query->num_rows() > 0){
+                $resultSet['response'] = true;
+                $resultSet['data'] = $query->row();
+            }else{
+                $resultSet['response'] = false;
+                $resultSet['msg'] = 'Failed to fetch data.';
+            }
+
+            return $resultSet;
+        }
+
+        function editTag(){
+            $resultSet = array();
+
+            $post = $this->input->post();
+
+            if($post){
+                $id = $post['id'];
+
+                $data = array(
+                    'code' => trim($post['code']),
+                    'description' => trim($post['description']),
+                    'updated_by' => $this->loggedUser['emp_id'],
+                    'status' => $post['status'],
+                    'updated_at' => date('Y-m-d H:i:s')
+                );
+
+                $this->db->where('id', $id);
+                $query = $this->db->update($this->tagTable, $data);
+
+                if($query){
+                    $resultSet['state'] = true;
+                    $resultSet['msg'] = 'Successfully updated current Project Tag';
+
+                    $this->core_layout->saveLog("Successfully updated Project Tag with db id `$id`", $this->loggedUserName);
+                }else{
+                    $resultSet['state'] = false;
+                    $resultSet['msg'] = 'Failed to update Current Project Tag.';
+
+                    $this->core_layout->saveLog("Failed to update Project Tag with db id `$id`", $this->loggedUserName);
+                }
+            }else{
+                $resultSet['state'] = false;
+                $resultSet['msg'] = 'Failed to update Current Project Tag.';
+            }
+
+            return $resultSet;
+        }
+
+        function getAllTag(){
+            $get = $this->input->get();
+            $data = array();
+
+            $this->db->select('id, CONCAT(code, " | ", description) as text');
+            $this->db->where('status', 1);
+
+            if(isset($get['q']) && $get['q']){
+                $this->db->like('code', $get['q'], 'both');
+                $this->db->or_like('description', $get['q'], 'both');
+            }
+
+            $this->db->from($this->tagTable);
+            $query = $this->db->get();
+
+            return $query->result();
+        }
+
+        function getTags($arr = array(), $type = null){
+            $sql = $type ? 'id, code as text' : 'id, CONCAT(code, " | ", description) as text';
+
+            $this->db->select($sql);
+            $this->db->from($this->tagTable);
+            $this->db->where_in('id', $arr);
+            $query = $this->db->get();
+
+            return $query->result();
         }
     }
