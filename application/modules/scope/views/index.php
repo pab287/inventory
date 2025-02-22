@@ -72,17 +72,17 @@
                 <div class="m-portlet__body">
         		    <ul class="nav nav-tabs  m-tabs-line" role="tablist">
                         <li class="nav-item m-tabs__item">
-                            <a class="nav-link m-tabs__link" data-toggle="tab" href="#m_tabs_1_1" role="tab" onclick="tabScope('parent', 1)">Scope of Work</a>
+                            <a class="nav-link m-tabs__link active" data-toggle="tab" href="#m_tabs_1_1" role="tab" onclick="tabScope('parent', 1)">Scope of Work</a>
                         </li>
                         <li class="nav-item m-tabs__item">
-                            <a class="nav-link m-tabs__link active" data-toggle="tab" href="#m_tabs_1_2" role="tab" onclick="tabScope('child', 2)">Sub Scope of Work</a>
+                            <a class="nav-link m-tabs__link" data-toggle="tab" href="#m_tabs_1_2" role="tab" onclick="tabScope('child', 2)">Sub Scope of Work</a>
                         </li>
                         <li class="nav-item m-tabs__item">
                             <a class="nav-link m-tabs__link" data-toggle="tab" href="#m_tabs_1_3" role="tab" onclick="tabScope('tags', 3)">Project Tags</a>
                         </li>
                     </ul>                        
                     <div class="tab-content">
-                        <div class="tab-pane" id="m_tabs_1_1" role="tabpanel">
+                        <div class="tab-pane active" id="m_tabs_1_1" role="tabpanel">
                             <div class="m_datatable m-datatable m-datatable--default m-datatable--loaded m-datatable--scroll">
                                 <table class="table table-striped table-bordered" id="table-scope" width="100%">
                                     <thead>
@@ -98,7 +98,7 @@
                                 </table>
                             </div> 
                         </div>
-                        <div class="tab-pane active" id="m_tabs_1_2" role="tabpanel">
+                        <div class="tab-pane" id="m_tabs_1_2" role="tabpanel">
                             <div class="m_datatable m-datatable m-datatable--default m-datatable--loaded m-datatable--scroll">
                                 <table class="table table-striped table-bordered" id="table-sub_scope" width="100%">
                                     <thead>
@@ -805,7 +805,7 @@
         dom: '<"toolbar">frtlip',
         serverSide: true,
         processing: true,
-        // deferLoading: 0,
+        deferLoading: 0,
         destroy: true,
         retrieve: true,
         ajax: {
@@ -1609,7 +1609,7 @@
 
                             checkForApproval();
                             tempTable.ajax.reload();
-                            table.ajax.reload();
+                            sub_table.ajax.reload();
                         } else {
                             toastr.error(response.msg, "Approve Error.", {timeOut: 10000});
                         }
