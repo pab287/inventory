@@ -17,6 +17,12 @@
                     <div class="m-portlet__body">
                         <div class="form-group">
                             <label for="">
+                                Project Tags <small>( Optional )</small>
+                            </label>
+                            <select id="tags" name="tags" class="form-control"></select>
+                        </div>
+                        <div class="form-group">
+                            <label for="">
                                 Scope of Work <small>( Optional )</small>
                             </label>
                             <select id="scope" name="scope" class="form-control"></select>
@@ -27,6 +33,13 @@
                                 Sub Scope of Work <small>( Optional )</small>
                             </label>
                             <select id="sub-scope" name="sub_scope" class="form-control"></select>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="">
+                                Items <small>( Optional )</small>
+                            </label>
+                            <select name="items" class="form-control" id="items"></select>
                         </div>
 
                         <div class="form-group row">
@@ -97,8 +110,7 @@
                     </template>
                     <template v-else>
                         <div id="scope-chart-container" class="scope-chart-container _container" style="height: 500px;"></div>
-                        <div class="chart">
-                        </div>
+                        <div class="chart"></div>
                     </template>
                 </div>
             </div>
@@ -128,9 +140,11 @@
     $(document).ready( function(){
         select2Scope('#scope', true);
         select2SubScope('#sub-scope', true, 0);
+        select2Items("#items", true);
+        select2Tags('#tags', true);
     });
 
-    function select2Scope(targetElement, select2Destroy = false){
+    function select2Scope(targetElement, select2Destroy = false, tagId = 0){
         const currentTarget = $(targetElement);
         const select2Init = currentTarget.data('select2');
 
@@ -145,6 +159,14 @@
                 ajax: {
                     url: '<?php echo base_url('reports/get_all_scope'); ?>',
                     delay: 250,
+                    data: function (params) {
+                        var query = {
+                            q: params.term,
+                            tagId: tagId,
+                        }
+
+                        return query;
+                    },
                     processResults: function (data) {
                         return { results: data };
                     }
@@ -155,6 +177,7 @@
                 self.validate();
 
                 select2SubScope('#sub-scope', true, data.id);
+                select2Items("#items", true, data.id);
             });
         }
 
@@ -179,6 +202,61 @@
                         return { results: data };
                     }
                 }
+            }).on("select2:select", function(e){
+                var data = e.params.data;
+                var self = $(e.target);
+
+                select2Items("#items", true, parentId, data.id);
+            });
+        }
+    }
+
+    function select2Items(targetElement, select2Destroy = false, parentId = 0, subScopeId = 0){
+        const currentTarget = $(targetElement);
+        const select2Init = currentTarget.data('select2');
+
+        if(typeof currentTarget !== "undefined" && currentTarget.length == 1){
+            if(typeof select2Init !== "undefined"){ currentTarget.select2('destroy'); }
+            if(select2Destroy){ currentTarget.empty(); currentTarget.off('select2:select'); }
+
+            currentTarget.select2({
+                placeholder: { id: '-1', text: 'Select an option' },
+                width: '100%',
+                allowClear: true,
+                ajax: {
+                    url: '<?php echo base_url('reports/get_all_items'); ?>/' + parentId + '/' + subScopeId,
+                    delay: 250,
+                    processResults: function (data) {
+                        return { results: data };
+                    }
+                }
+            });
+        }
+    }
+
+    function select2Tags(targetElement, select2Destroy = false){
+        const currentTarget = $(targetElement);
+        const select2Init = currentTarget.data('select2');
+
+        if(typeof currentTarget !== "undefined" && currentTarget.length == 1){
+            if(typeof select2Init !== "undefined"){ currentTarget.select2('destroy'); }
+            if(select2Destroy){ currentTarget.empty(); currentTarget.off('select2:select'); }
+
+            currentTarget.select2({
+                placeholder: { id: '-1', text: 'Select an option' },
+                width: '100%',
+                allowClear: true,
+                ajax: {
+                    url: '<?php echo base_url('reports/get_all_tags'); ?>',
+                    delay: 250,
+                    processResults: function (data) {
+                        return { results: data };
+                    }
+                }
+            }).on('select2:select', function(e){
+                var data = e.params.data;
+
+                select2Scope('#scope', true, data.id);
             });
         }
     }
@@ -272,7 +350,7 @@
                         { title: 'Items', data: 'text', defaultContent: "-", width: '30%' },
                         { title: 'Limit', data: 'limit', defaultContent: "-", width: '10%' },
                         { title: 'Issued Qty', data: 'total', defaultContent: "-", width: '10%' },
-                        { title: 'Total Remaining', className: 'text-center', data: 'overall_total', defaultContent: "-", width: '12%' },
+                        { title: 'Balance', className: 'text-center', data: 'overall_total', defaultContent: "-", width: '12%' },
                     ],
                     rowGroup: {
                         dataSrc: 'scope',

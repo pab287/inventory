@@ -313,4 +313,18 @@
                 ->set_content_type("json")
                 ->set_output(json_encode($data));
         }
+        
+        function get_all_items($parent = 0, $child = 0){
+            $data = $this->scope->getAllItems($parent, $child);
+            $this->output
+                ->set_content_type("json")
+                ->set_output(json_encode($data));
+        }
+        
+        function get_all_tags(){
+            $data = $this->scope->getAllTags();
+            $this->output
+                ->set_content_type("json")
+                ->set_output(json_encode($data));
+        }
     }

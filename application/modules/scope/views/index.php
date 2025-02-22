@@ -674,9 +674,7 @@
 
                     $("#form-scope-edit #edit-project-tags").empty();
 
-                    if (json.data.tags.length > 0) {
-                        select2Tag("#edit-project-tags", false, json.data.tags);
-                    }
+                    select2Tag("#edit-project-tags", false, json.data.tags);
                 }else{
                     toastr.error(json.msg, "Error ", 5000);
                 }
