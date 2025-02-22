@@ -72,17 +72,17 @@
                 <div class="m-portlet__body">
         		    <ul class="nav nav-tabs  m-tabs-line" role="tablist">
                         <li class="nav-item m-tabs__item">
-                            <a class="nav-link m-tabs__link active" data-toggle="tab" href="#m_tabs_1_1" role="tab" onclick="tabScope('parent', 1)">Scope of Work</a>
+                            <a class="nav-link m-tabs__link" data-toggle="tab" href="#m_tabs_1_1" role="tab" onclick="tabScope('parent', 1)">Scope of Work</a>
                         </li>
                         <li class="nav-item m-tabs__item">
-                            <a class="nav-link m-tabs__link" data-toggle="tab" href="#m_tabs_1_2" role="tab" onclick="tabScope('child', 2)">Sub Scope of Work</a>
+                            <a class="nav-link m-tabs__link active" data-toggle="tab" href="#m_tabs_1_2" role="tab" onclick="tabScope('child', 2)">Sub Scope of Work</a>
                         </li>
                         <li class="nav-item m-tabs__item">
                             <a class="nav-link m-tabs__link" data-toggle="tab" href="#m_tabs_1_3" role="tab" onclick="tabScope('tags', 3)">Project Tags</a>
                         </li>
                     </ul>                        
                     <div class="tab-content">
-                        <div class="tab-pane active" id="m_tabs_1_1" role="tabpanel">
+                        <div class="tab-pane" id="m_tabs_1_1" role="tabpanel">
                             <div class="m_datatable m-datatable m-datatable--default m-datatable--loaded m-datatable--scroll">
                                 <table class="table table-striped table-bordered" id="table-scope" width="100%">
                                     <thead>
@@ -98,7 +98,7 @@
                                 </table>
                             </div> 
                         </div>
-                        <div class="tab-pane" id="m_tabs_1_2" role="tabpanel">
+                        <div class="tab-pane active" id="m_tabs_1_2" role="tabpanel">
                             <div class="m_datatable m-datatable m-datatable--default m-datatable--loaded m-datatable--scroll">
                                 <table class="table table-striped table-bordered" id="table-sub_scope" width="100%">
                                     <thead>
@@ -311,7 +311,7 @@
                                     <div class="col-xs-12 col-md-3">
                                         <div class="form-group">
                                             <label>Limit</label>
-                                            <input class="form-control" name="limit_field[]" type="number" style="height: 35px;" data-validation="required" step="any" :value="item.limit" @blur="checkLimit($event, item)">
+                                            <input class="form-control" name="limit_field[]" type="number" style="height: 35px;" data-validation="required" step="any" :value="item.limit" @blur="checkLimit($event, item, index)">
                                         </div>
                                     </div>
                                     <div class="col-xs-12 col-md-1">
@@ -805,7 +805,7 @@
         dom: '<"toolbar">frtlip',
         serverSide: true,
         processing: true,
-        deferLoading: 0,
+        // deferLoading: 0,
         destroy: true,
         retrieve: true,
         ajax: {
@@ -976,52 +976,52 @@
                         lang: 'en',
                         onSuccess : function(form) {
                             let has_deducted = false;
-                            var reason = '';
+                            editSub(form, selectedItemsEdit, vmData.reasons, json);
 
-                            if (!vmData.isEmpty(vmData.deducted_items)) {
-                                has_deducted = true;
-                                var html = ``;
+                            // if (!vmData.isEmpty(vmData.deducted_items)) {
+                            //     has_deducted = true;
+                            //     var html = ``;
 
-                                html += '<h5 style="text-align: left; ">ITEM(s)</h5>';
-                                html += '<ul style="text-align: left; list-style: none; padding: 0 0 5px">';
-                                $.each(vmData.deducted_items, function(index, value){
-                                    html += '<li style="margin-bottom: 10px">';
-                                        html += `<p class="m-0">${ value.text.toUpperCase() }</p>`;
-                                        html += `<p class="mb-0 mt-0 ml-2"><small><strong>Original Value:</strong> ${value.limit}</small> - <small><strong>Deducted Value:</strong> ${value.new_value}</small></p>`;
-                                    html += '</li>';
-                                });
-                                html += '</ul>';
+                            //     html += '<h5 style="text-align: left; ">ITEM(s)</h5>';
+                            //     html += '<ul style="text-align: left; list-style: none; padding: 0 0 5px">';
+                            //     $.each(vmData.deducted_items, function(index, value){
+                            //         html += '<li style="margin-bottom: 10px">';
+                            //             html += `<p class="m-0">${ value.text.toUpperCase() }</p>`;
+                            //             html += `<p class="mb-0 mt-0 ml-2"><small><strong>Original Value:</strong> ${value.limit}</small> - <small><strong>Deducted Value:</strong> ${value.new_value}</small></p>`;
+                            //         html += '</li>';
+                            //     });
+                            //     html += '</ul>';
                                 
-                                swal.fire({
-                                    title: "<h5>Found some item(s) with a deducted limit value. Still want to continue?</h5>",
-                                    html: html,
-                                    icon: "warning",
-                                    showCancelButton: true,
-                                    confirmButtonText: "Continue",
-                                    confirmButtonColor: "#3085d6",
-                                    cancelButtonColor: "#d33",
-                                    allowOutsideClick: false,
-                                    input: "textarea",
-                                    inputLabel: "REASON FOR DEDUCTING THE LIMIT VALUE",
-                                }).then((result) => {
-                                    if (result.isConfirmed) {
-                                        if (result.value) {
-                                            reason = result.value;
-                                            editSub(form, selectedItemsEdit, reason, json);
-                                        } else {
-                                            Swal.fire({
-                                                'title': 'Reason is required.',
-                                                'text': 'Updated item limit will not be saved for approval.',
-                                                'icon': 'warning'
-                                            })
-                                        }
-                                    }
-                                })
-                            }
+                            //     swal.fire({
+                            //         title: "<h5>Found some item(s) with a deducted limit value. Still want to continue?</h5>",
+                            //         html: html,
+                            //         icon: "warning",
+                            //         showCancelButton: true,
+                            //         confirmButtonText: "Continue",
+                            //         confirmButtonColor: "#3085d6",
+                            //         cancelButtonColor: "#d33",
+                            //         allowOutsideClick: false,
+                            //         input: "textarea",
+                            //         inputLabel: "REASON FOR DEDUCTING THE LIMIT VALUE",
+                            //     }).then((result) => {
+                            //         if (result.isConfirmed) {
+                            //             if (result.value) {
+                            //                 reason = result.value;
+                            //                 editSub(form, selectedItemsEdit, reason, json);
+                            //             } else {
+                            //                 Swal.fire({
+                            //                     'title': 'Reason is required.',
+                            //                     'text': 'Updated item limit will not be saved for approval.',
+                            //                     'icon': 'warning'
+                            //                 })
+                            //             }
+                            //         }
+                            //     })
+                            // }
 
-                            if (!has_deducted) {
-                                editSub(form, selectedItemsEdit, '', json);
-                            }
+                            // if (!has_deducted) {
+                            //     editSub(form, selectedItemsEdit, vmData.reason, json);
+                            // }
                             return false;
                         },
                     });
@@ -1033,15 +1033,15 @@
         });	
     });
 
-    function editSub(form, select2ItemsEdit, reason = '', json){
+    function editSub(form, select2ItemsEdit, reason = [], json){
         var _data = $("#form-scope-edit-sub").serialize();
 
         $.each(selectedItemsEdit, function(index, value){
             _data += "&item_field%5B%5D=" + value;
         });
 
-        if (reason && reason != '') {
-            _data += "&reason=" + reason;
+        if (reason && reason.length > 0) {
+            _data += "&reason=" + JSON.stringify(reason);
         }
 
         $.ajax({
@@ -1249,56 +1249,143 @@
 
     var vmData = new Vue({
         el: "#modal-sub-scope_of_work-edit",
-        data: { row: {}, limit_count: 0, deducted_items: [] },
+        data: { row: {}, limit_count: 0, deducted_items: [], reasons: [] },
         methods: {
             isEmpty(arr){
                 return jQuery.isEmptyObject(arr) ? true : false;
-            }, checkLimit(e, arr){
+            }, checkLimit(e, arr, arrIndex){
                 var instance = this;
                 var val = e.target.value;
 
-                if (typeof _currentActions !== "undefined" && jQuery.inArray("approving_authority", _currentActions) == -1) {
-                    if (parseFloat(val) < parseFloat(arr.limit)) {
-                        var total_remaining = parseFloat(arr.limit) - parseFloat(arr.issued_qty);
+                if (parseFloat(val) < parseFloat(arr.limit)) {
+                    var total_remaining = parseFloat(arr.limit) - parseFloat(arr.issued_qty);
 
-                        if (parseFloat(val) > parseFloat(total_remaining) && parseFloat(arr.issued_qty) > 0) {
+                    if (parseFloat(val) > parseFloat(total_remaining) && parseFloat(arr.issued_qty) > 0) {
 
-                            swal.fire({
-                                title: 'Cannot exceed total remaining quantity.',
-                                text: 'Remaining quantity: ' + total_remaining,
-                                icon: 'warning',
-                                showConfirmButton: true,
-                            });
-                            
-                            $(e.target).val(arr.limit);
-                        } else {
-                            if (!instance.hasDuplicate(instance.deducted_items, arr.item)){
-                                arr.new_value = val;
-                                instance.deducted_items.push(arr);
+                        swal.fire({
+                            title: 'Cannot exceed the total remaining quantity.',
+                            text: 'Remaining Quantity: ' + total_remaining,
+                            icon: 'warning',
+                            showConfirmButton: true,
+                        });
+
+                        $(e.target).val(arr.limit);
+                    } else {
+
+                        swal.fire({
+                            title: 'Reason for adjustment?',
+                            input: 'textarea',
+                            icon: 'warning',
+                            showCancelButton: true,
+                            confirmButtonText: 'Save',
+                            showLoaderOnConfirm: true,
+                            allowOutsideClick: false
+                        }).then((result) => {
+                            if (result.isConfirmed) {
+                                if (result.value) {
+                                    reason = result.value;
+                                    arr.reason = reason;
+
+                                    if (!instance.hasDuplicate(instance.reasons, arr.item)){
+                                        instance.reasons.push(arr);
+                                    } else {
+                                        var index = instance.getIndex(instance.reasons, arr.item);
+                                        instance.reasons[index] = arr;
+                                    }
+                                } else {
+                                    Swal.fire({
+                                        'title': 'Reason is required.',
+                                        'text': 'Updated item limit will not be saved for approval.',
+                                        'icon': 'warning'
+                                    })
+
+                                    $(e.target).val(arr.limit);
+                                }
                             } else {
-                                var index = instance.getIndex(instance.deducted_items, arr.item);
-                                
-                                arr.new_value = val;
-                                instance.deducted_items[index] = arr;
+                                $(e.target).val(arr.limit);
                             }
-                        }
+                        });
                     }
-                } else {
-                    if (parseFloat(val) < parseFloat(arr.limit)) {
-                        var total_remaining = parseFloat(arr.limit) - parseFloat(arr.issued_qty);
+                } 
+                
+                if (parseFloat(val) > parseFloat(arr.limit)) {
+                    swal.fire({
+                        title: 'Reason for adjustment?',
+                        input: 'textarea',
+                        icon: 'warning',
+                        showCancelButton: true,
+                        confirmButtonText: 'Save',
+                        showLoaderOnConfirm: true,
+                        allowOutsideClick: false
+                    }).then((result) => {
+                        if (result.isConfirmed) {
+                            if (result.value) {
+                                reason = result.value;
+                                arr.reason = reason;
 
-                        if (parseFloat(val) > parseFloat(total_remaining) && parseFloat(arr.issued_qty) > 0) {
-                            swal.fire({
-                                title: 'Cannot exceed total remaining quantity.',
-                                text: 'Remaining quantity: ' + total_remaining,
-                                icon: 'warning',
-                                showConfirmButton: true,
-                            });
-                            
+                                if (!instance.hasDuplicate(instance.reasons, arr.item)){
+                                    instance.reasons.push(arr);
+                                } else {
+                                    var index = instance.getIndex(instance.reasons, arr.item);
+                                    instance.reasons[index] = arr;
+                                }
+                            } else {
+                                Swal.fire({
+                                    'title': 'Reason is required.',
+                                    'text': 'Updated item limit will not be saved for approval.',
+                                    'icon': 'warning'
+                                });
+
+                                $(e.target).val(arr.limit);
+                            }
+                        } else {
                             $(e.target).val(arr.limit);
                         }
-                    }
+                    });
                 }
+
+                // if (typeof _currentActions !== "undefined" && jQuery.inArray("approving_authority", _currentActions) == -1) {
+                //     if (parseFloat(val) < parseFloat(arr.limit)) {
+                //         var total_remaining = parseFloat(arr.limit) - parseFloat(arr.issued_qty);
+
+                //         if (parseFloat(val) > parseFloat(total_remaining) && parseFloat(arr.issued_qty) > 0) {
+
+                //             swal.fire({
+                //                 title: 'Cannot exceed total remaining quantity.',
+                //                 text: 'Remaining quantity: ' + total_remaining,
+                //                 icon: 'warning',
+                //                 showConfirmButton: true,
+                //             });
+                            
+                //             $(e.target).val(arr.limit);
+                //         } else {
+                //             if (!instance.hasDuplicate(instance.deducted_items, arr.item)){
+                //                 arr.new_value = val;
+                //                 instance.deducted_items.push(arr);
+                //             } else {
+                //                 var index = instance.getIndex(instance.deducted_items, arr.item);
+                                
+                //                 arr.new_value = val;
+                //                 instance.deducted_items[index] = arr;
+                //             }
+                //         }
+                //     }
+                // } else {
+                //     if (parseFloat(val) < parseFloat(arr.limit)) {
+                //         var total_remaining = parseFloat(arr.limit) - parseFloat(arr.issued_qty);
+
+                //         if (parseFloat(val) > parseFloat(total_remaining) && parseFloat(arr.issued_qty) > 0) {
+                //             swal.fire({
+                //                 title: 'Cannot exceed total remaining quantity.',
+                //                 text: 'Remaining quantity: ' + total_remaining,
+                //                 icon: 'warning',
+                //                 showConfirmButton: true,
+                //             });
+                            
+                //             $(e.target).val(arr.limit);
+                //         }
+                //     }
+                // }
             }, hasDuplicate(arr, val){
                 for (const obj of arr) {
                     if (parseInt(obj.item) == parseInt(val)) {
@@ -1376,7 +1463,7 @@
     }
 
     $(document).on('click', '.btnApprove', function(e){
-        $("#modal-scope-of-work-approve").modal();
+        $("#modal-sub-scope-of-work-approve").modal();
         tempTable.ajax.reload();
     });
 

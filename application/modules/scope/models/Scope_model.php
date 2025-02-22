@@ -415,6 +415,7 @@
 
             if($post){
                 $id = $post['id'];
+                $reason = isset($post['reason']) && $post['reason'] ? json_decode($post['reason']) : array();
 
                 $tempArray = array();
                 foreach($post['item_field'] as $key => $row){
@@ -423,6 +424,16 @@
 
                 foreach($post['limit_field'] as $key => $row){
                     $tempArray[$key]['limit'] = number_format($row, 2, '.', '');
+                }
+
+                if (count($reason) > 0) {
+                    foreach ($tempArray as $key => $value) {
+                        foreach ($reason as $k => $v) {
+                            if ($value['item'] == $v->item) {
+                                $tempArray[$key]['reason'] = $v->reason;
+                            }
+                        }
+                    }
                 }
 
                 if (in_array("approving_authority", $this->currentActions)) {
@@ -563,13 +574,13 @@
                                     array_push($itemIds, $changed['item']);
                                 }
     
-                                foreach($check_diff['changed'] as $key => $changed) {
-                                    if ($changed['original_value'] > $changed['value']) {
-                                        if (isset($post['reason']) && $post['reason']) {
-                                            $check_diff['changed'][$key]['reason'] = $post['reason'];
-                                        }
-                                    }
-                                }
+                                // foreach($check_diff['changed'] as $key => $changed) {
+                                //     if ($changed['original_value'] > $changed['value']) {
+                                //         if (isset($post['reason']) && $post['reason']) {
+                                //             $check_diff['changed'][$key]['reason'] = $post['reason'];
+                                //         }
+                                //     }
+                                // }
     
                                 $this->db->select('id, item_id, value, original_value, created_by, created_at');
                                 $this->db->where('sub_id', $id);
@@ -610,35 +621,35 @@
                                     $tempMessage = array();
     
                                     foreach($check_diff['changed'] as $changed) {
-                                        $_reason = null;
-                                        if (isset($post['reason']) && $post['reason']) {
-                                            if ($changed['value'] < $changed['original_value']) {
-                                                $_reason = $post['reason'];
-                                            }
-                                        }
+                                        // $_reason = null;
+                                        // if (isset($post['reason']) && $post['reason']) {
+                                        //     if ($changed['value'] < $changed['original_value']) {
+                                        //         $_reason = $post['reason'];
+                                        //     }
+                                        // }
 
                                         $data = array(
                                             'sub_id' => $id,
                                             'item_id' => $changed['item'],
                                             'value' => $changed['value'],
                                             'original_value' => $changed['original_value'],
-                                            'reason' => $_reason,
+                                            'reason' => $changed['reason'],
                                             'created_by' => $this->loggedUser['emp_id'],
                                             'created_at' => date('Y-m-d H:i:s')
                                         );
     
-                                        $tempMessage[] = '<strong>'.$this->getItemName($changed['item']).'</strong>' . ' has been changed from <strong>' . $changed['original_value'] . '</strong> to <strong>' . $changed['value'] . ' ' . $this->getItemUnit($changed['item']) . '</strong>';
+                                        $tempMessage[] = '<strong>'.$this->getItemName($changed['item']).'</strong>' . ' has been changed from <strong>' . $changed['original_value'] . '</strong> to <strong>' . $changed['value'] . ' ' . $this->getItemUnit($changed['item']) . '</strong> with reason of <strong>' . $changed['reason'] . '</strong>.';
     
                                         $saved = $this->db->insert($this->subTempTable, $data);
                                     }
     
-                                    $reason = isset($post['reason']) && $post['reason'] ? $post['reason'] : NULL;
+                                    // $reason = isset($post['reason']) && $post['reason'] ? $post['reason'] : NULL;
     
                                     $msg .= implode(', ', $tempMessage);
     
-                                    if (isset($reason) && $reason) {
-                                        $msg .= ' with reason of <strong>' . $reason . '</strong>.';
-                                    }
+                                    // if (isset($reason) && $reason) {
+                                    //     $msg .= ' with reason of <strong>' . $reason . '</strong>.';
+                                    // }
     
                                     if ($saved) {
                                         $this->core_layout->setEventLog($msg, 'For Approval', 'success', $this->database, 'user', $this->subTable);
@@ -763,11 +774,12 @@
             foreach ($temp as $a1) {
                 $item = $a1["item"];
                 $limit = $a1['limit'];
+                $reason = isset($a1['reason']) ? $a1['reason'] : null;
 
                 if (!isset($array2Assoc[$item])) {
                     $differences['new'][] = ['item' => $item, 'limit' => $limit]; //adds all newly added items
                 } elseif ($limit !== $array2Assoc[$item]) {
-                    $differences['changed'][] = ['item' => $item, 'value' => $limit, 'original_value' => $array2Assoc[$item]]; //gets all to items to be approve.
+                    $differences['changed'][] = ['item' => $item, 'value' => $limit, 'original_value' => $array2Assoc[$item], 'reason' => $reason]; //gets all to items to be approve.
                 }
             }
 
@@ -788,34 +800,34 @@
                     $msg = 'Employee set the item BOQ for approval of the following item(s): ';
 
                     foreach($post['data'] as $row) {
-                        $_reason = null;
-                        if (isset($row['reason']) && $row['reason']) {
-                            if ($row['value'] < $row['original_value']) {
-                                $_reason = $row['reason'];
-                            }
-                        }
+                        // $_reason = null;
+                        // if (isset($row['reason']) && $row['reason']) {
+                        //     if ($row['value'] < $row['original_value']) {
+                        //         $_reason = $row['reason'];
+                        //     }
+                        // }
 
                         $data = array(
                             'sub_id' => $post['id'],
                             'item_id' => $row['item'],
                             'value' => $row['value'],
                             'original_value' => $row['original_value'],
-                            'reason' => $_reason,
+                            'reason' => $row['reason'],
                             'created_by' => $this->loggedUser['emp_id'],
                             'created_at' => date('Y-m-d H:i:s')
                         );
 
                         $saved = $this->db->insert($this->subTempTable, $data);
 
-                        $tempMessage[] = '<strong>'.$this->getItemName($row['item']).'</strong>' . ' has been changed from <strong>' . $row['original_value'] . '</strong> to <strong>' . $row['value'] . ' ' . $this->getItemUnit($row['item']) . '</strong>';
+                        $tempMessage[] = '<strong>'.$this->getItemName($row['item']).'</strong>' . ' has been changed from <strong>' . $row['original_value'] . '</strong> to <strong>' . $row['value'] . ' ' . $this->getItemUnit($row['item']) . '</strong> with reason of <strong>' . $row['reason'] . '</strong>';
                         $reason = isset($row['reason']) && $row['reason'] ? $row['reason'] : NULL;
                     }
 
                     $msg .= implode(', ', $tempMessage);
 
-                    if (isset($reason) && $reason) {
-                        $msg .= ' with reason of <strong>' . $reason . '</strong>.';
-                    }
+                    // if (isset($reason) && $reason) {
+                    //     $msg .= ' with reason of <strong>' . $reason . '</strong>.';
+                    // }
                     
                     if ($saved) {
                         $this->core_layout->setEventLog($msg, 'For Approval', 'success', $this->database, 'user', $this->subTable);

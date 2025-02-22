@@ -11,6 +11,9 @@
             $this->core_layout->setBodyClass("Scope of Work");
             $this->core_layout->setPrivilegeName("scope_of_work");
 
+            $this->core_layout->addCss('plugins/swal/sweetalert2.min.css', TRUE);
+            $this->core_layout->addJs('plugins/swal/sweetalert2.all.min.js', TRUE);
+
             $this->load->view('core/templates/header');
             $this->load->view('scope/index');
             $this->load->view('core/templates/footer');
