@@ -353,5 +353,12 @@
                 ->set_content_type("json")
                 ->set_output(json_encode($data));
 		}
+
+        function get_scope_of_work(){
+            $data = $this->inv_stat->getScopeOfWork();
+            $this->output
+                ->set_content_type("json")
+                ->set_output(json_encode($data));
+        }
 		
     }

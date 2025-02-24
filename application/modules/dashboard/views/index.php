@@ -299,7 +299,30 @@
 
 <!-- end::Total transactions graph -->
 
-
+    <!-- here -->
+    <div class="row mt-3" id="scope-of-work">
+        <div class="col-12">
+            <div class="m-portlet">
+                <div class="m-portlet__head">
+                    <div class="m-portlet__head-caption">
+                        <div class="m-portlet__head-title">
+                            <h3 class="m-portlet__head-text">Inventory - Scope of Work</h3>
+                        </div>
+                    </div>
+                    <div class="m-portlet__head-tools">
+                    </div>
+                </div>
+                <div class="m-portlet__body">
+                    <div class="row"
+                         style="padding: 8px 0 16px;">
+                        <div class="col-xl-8 col-lg-8 col-md-8 col-sm-12" style="padding-left: 76px;">
+                            <!-- <div id="chart-scope-of-work"></div> -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
 
     <div class="row mt-3">
         <div class="col-12">
