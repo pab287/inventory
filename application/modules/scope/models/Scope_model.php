@@ -462,7 +462,7 @@
                             $tempMessage = array();
 
                             foreach($check_diff['changed'] as $changed) {
-                                $tempMessage[] = '<strong>'.$this->getItemName($changed['item']).'</strong>' . ' has been changed from <strong>' . $changed['original_value'] . '</strong> to <strong>' . $changed['value'] . ' ' . $this->getItemUnit($changed['item']) . '</strong>.';
+                                $tempMessage[] = '<strong>'.$this->getItemName($changed['item']).'</strong>' . ' has been changed from <strong>' . $changed['original_value'] . '</strong> to <strong>' . $changed['value'] . ' ' . $this->getItemUnit($changed['item']) . '</strong> with reason: <strong>' . $changed['reason'] . '</strong>.';
                             }
 
                             $msg .= implode(', ', $tempMessage);
