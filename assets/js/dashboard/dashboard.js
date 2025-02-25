@@ -438,7 +438,10 @@ function loadInventoryNearingMinimumQty(filter = null) {
         success: function (response) {
 
             const data = response.data;
-            chartInventoryNearingMinQty.data = data;
+
+            if (data) {
+                chartInventoryNearingMinQty.data = data;
+            }
 
             const start = response.start;
             const end = response.end;
@@ -2168,18 +2171,56 @@ var vmData = new Vue({
     },
     mounted: function () {
         this.getScopeOfWork();
+        this.select2Tags('#scope-tags', true);
     },
     methods: {
-        getScopeOfWork: function () {
+        getScopeOfWork: function (tag = null) {
             $.ajax({
                 url: base_url + "dashboard/get_scope_of_work",
                 type: "GET",
                 dataType: "JSON",
+                data : {
+                    tag: tag
+                },
                 success: function (data) {
-                    console.log(data);
-                    vmData.row = data;
+                    vmData.row = data.data;
                 }
             });
+        }, isEmpty(arr){
+            return jQuery.isEmptyObject(arr) ? true : false;
+        }, progressBg(val){
+            if(val < 50){
+                return "bg-danger";
+            }else if(val >= 50 && val < 75){
+                return "bg-warning";
+            }else{
+                return "bg-success";
+            }
+        }, select2Tags(element, select2Destroy = false){
+            const currentTarget = $(element);
+            const select2Init = currentTarget.data('select2');
+
+            if(typeof currentTarget !== "undefined" && currentTarget.length == 1){
+                if(typeof select2Init !== "undefined"){ currentTarget.select2('destroy'); }
+                if(select2Destroy){ currentTarget.empty(); currentTarget.off('select2:select'); }
+    
+                currentTarget.select2({
+                    placeholder: { id: '-1', text: 'Select a Project Tag' },
+                    width: '250px',
+                    allowClear: true,
+                    ajax: {
+                        url: base_url + "dashboard/get_all_tags",
+                        delay: 250,
+                        processResults: function (data) {
+                            return { results: data };
+                        }
+                    }
+                }).on('select2:select', function(e){
+                    var data = e.params.data;
+
+                    vmData.getScopeOfWork(data.id);
+                });
+            }
         }
     }
 })

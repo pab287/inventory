@@ -1532,21 +1532,21 @@
         public function getScopeofWork(){
             $result = array();
             $arrData = array();
-            $post = $this->input->post();
-            $itemId = isset($post['items']) && $post['items'] ? $post['items'] : null;
-            $subScopeIds = isset($post['items']) && $post['items'] ? $this->getSubScopeByItems($post['items']) : array();
-            $tag = isset($post['tags']) && $post['tags'] ? $post['tags'] : null;
-            $tagIds = isset($post['tags']) && $post['tags'] ? $this->getScopeByTags($post['tags']) : array();
+            $get = $this->input->get();
+            $itemId = isset($get['items']) && $get['items'] ? $get['items'] : null;
+            $subScopeIds = isset($get['items']) && $get['items'] ? $this->getSubScopeByItems($get['items']) : array();
+            $tag = isset($get['tag']) && $get['tag'] ? $get['tag'] : null;
+            $tagIds = isset($get['tag']) && $get['tag'] ? $this->getScopeByTags($get['tag']) : array();
 
             $this->db->select("a.id as sub_scope_id, CONCAT(b.code, ' | ', b.description) as scope, b.id as scope_id, CONCAT(a.code, ' | ', a.description) as sub_scope, item_limit_meta");
             $this->db->from($this->subScopeTable.' as a');
             $this->db->join($this->scopeTable.' as b', 'b.id = a.parent_id', 'LEFT');
 
-            if(isset($post['sub_scope']) && $post['sub_scope']){
+            if(isset($get['sub_scope']) && $get['sub_scope']){
                 $this->db->where('a.id', $post['sub_scope']);
             }
 
-            if(isset($post['scope']) && $post['scope']){
+            if(isset($get['scope']) && $get['scope']){
                 $this->db->where('b.id', $post['scope']);
             }
 
@@ -1582,14 +1582,15 @@
                         $total_percentage = round($num, 2);
 
                         $v['item'] = $_item->id;
-                        $v['text'] = $_item->text;
+                        $v['text'] = strtoupper($_item->text);
                         $v['scope'] = strtoupper($rs->scope);
                         $v['sub_scope'] = strtoupper($rs->sub_scope);
                         $v['total_issued'] = $_total->total ?? 0;
-                        $v['overall_total'] = $total_percentage.'%';
+                        $v['overall_total'] = $total_percentage;
                         $v['chartText'] = $v['sub_scope']. ' - '.$v['text'];
                         $v['limit'] = $v['limit'];
                         $v['total_received'] = $_total_received->total ?? 0;
+                        $v['total_received_issued'] = $this->getPercentageReceivingIssuance($_total->total,  $_total_received->total);
 
                         if ($itemId) {
                             if (intval($v['item']) == intval($itemId)) {
@@ -1620,6 +1621,7 @@
 
             $result = $uniqueData;
 
+            $result = $this->groupDataByScope($result);
             return array('data' => $result);
         }
 
@@ -1631,6 +1633,17 @@
                 return 0; // Special case: If issued equals limit, return 0%
             }
             return ($remaining / $limit) * 100;
+        }
+
+        function getPercentageReceivingIssuance($issued, $recieved){
+            if ($recieved == 0) {
+                return 0; // Avoid division by zero
+            }
+        
+            $remaining = $recieved - $issued;
+            $remainingPercentage = ($remaining / $recieved) * 100;
+
+            return round($remainingPercentage, 2);
         }
 
         function getSubScopeByItems($item = 0, $parent = 0, $child = 0){
@@ -1683,6 +1696,55 @@
             }
 
             $this->db->reset_query();
+
+            return $result;
+        }
+
+        function groupDataByScope(array $items): array {
+            $groupedData = [];
+        
+            foreach ($items as $item) {
+                $scope = $item['scope'];
+                $subScope = $item['sub_scope'];
+        
+                // Initialize scope if not set
+                if (!isset($groupedData[$scope])) {
+                    $groupedData[$scope] = [];
+                }
+        
+                // Initialize sub-scope if not set
+                if (!isset($groupedData[$scope][$subScope])) {
+                    $groupedData[$scope][$subScope] = [];
+                }
+        
+                // Remove scope and sub_scope keys since they are used as array keys
+                unset($item['scope'], $item['sub_scope']);
+        
+                // Add item to grouped array
+                $groupedData[$scope][$subScope][] = $item;
+            }
+        
+            return $groupedData;
+        }
+
+        function getAllTags(){
+            $get = $this->input->get();
+            $result = array();
+
+            $this->db->select('id, CONCAT(code, " | ", description) as text');
+            $this->db->where('status', 1);
+
+            if (isset($get['q']) && $get['q']) {
+                $this->db->like('code', $get['q']);
+                $this->db->or_like('description', $get['q']);
+            }
+
+            $this->db->from($this->tagTable);
+            $query = $this->db->get();
+
+            if ($query->num_rows() > 0) {
+                $result = $query->result();
+            }
 
             return $result;
         }

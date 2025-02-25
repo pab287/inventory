@@ -312,6 +312,12 @@
 
             $this->db->select('id, CONCAT(code, " | ", description) as text');
             $this->db->where('status', 1);
+
+            if (isset($get['q']) && $get['q']) {
+                $this->db->like('code', $get['q']);
+                $this->db->or_like('description', $get['q']);
+            }
+
             $this->db->from($this->tagTable);
             $query = $this->db->get();
 

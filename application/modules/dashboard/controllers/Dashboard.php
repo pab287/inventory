@@ -361,4 +361,10 @@
                 ->set_output(json_encode($data));
         }
 		
+        function get_all_tags(){
+            $data = $this->inv_stat->getAllTags();
+            $this->output
+                ->set_content_type("json")
+                ->set_output(json_encode($data));
+        }
     }

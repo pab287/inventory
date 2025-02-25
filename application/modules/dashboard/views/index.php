@@ -107,11 +107,15 @@
         font-size: 20px;
         margin-right: 8px;
     }
+
+    #scope-of-work span.select2.select2-container.select2-container--default {
+        text-align: left !important;
+    }
 </style>
 
 <div class="m-content">
-	<!-- start::average inventory graph -->
-	<div class="row mt-3">
+    <div class="row mt-3">
+        <!-- start::average inventory graph -->
         <div class="col-4">
             <div class="m-portlet">
                 <div class="m-portlet__head">
@@ -133,10 +137,10 @@
 				</div>
 			</div>
 		</div>
-	<!-- end::average inventory graph -->
+	    <!-- end::average inventory graph -->
 
-	<!-- start::Active transactions graph -->
-	<div class="col-4">
+	    <!-- start::Active transactions graph -->
+	    <div class="col-4">
             <div class="m-portlet">
                 <div class="m-portlet__head">
                     <div class="m-portlet__head-caption">
@@ -146,48 +150,48 @@
                     </div>
                     <div class="m-portlet__head-tools">
 						<ul class="m-portlet__nav">
-								<li class="m-portlet__nav-item m-dropdown m-dropdown--inline m-dropdown--arrow m-dropdown--align-right m-dropdown--align-push" data-dropdown-toggle="hover">
-									<a href="#" class="m-portlet__nav-link m-dropdown__toggle dropdown-toggle btn btn--sm m-btn--pill btnNew btn-secondary m-btn m-btn--label-brand">
-										This Month
-									</a>
-									<div class="m-dropdown__wrapper">
-										<span class="m-dropdown__arrow m-dropdown__arrow--right m-dropdown__arrow--adjust"></span>
-										<div class="m-dropdown__inner">
-											<div class="m-dropdown__body">
-												<div class="m-dropdown__content">
-													<ul class="m-nav">
-														<li class="m-nav__section m-nav__section--first">
-															<span class="m-nav__section-text">
-																Quick Actions
-															</span>
-														</li>
-														<li class="m-nav__item">
-															<a href="" class="m-nav__link">
-																<span class="m-nav__link-text">
-																	Last Month
-																</span>
-															</a>
-														</li>
-														<li class="m-nav__item">
-															<a href="" class="m-nav__link">
-																<span class="m-nav__link-text">
-																	Last Year
-																</span>
-															</a>
-														</li>
-														<li class="m-nav__item">
-															<a href="" class="m-nav__link">
-																<span class="m-nav__link-text">
-																	All Time
-																</span>
-															</a>
-														</li>
-													</ul>
-												</div>
-											</div>
-										</div>
-									</div>
-								</li>
+                            <li class="m-portlet__nav-item m-dropdown m-dropdown--inline m-dropdown--arrow m-dropdown--align-right m-dropdown--align-push" data-dropdown-toggle="hover">
+                                <a href="#" class="m-portlet__nav-link m-dropdown__toggle dropdown-toggle btn btn--sm m-btn--pill btnNew btn-secondary m-btn m-btn--label-brand">
+                                    This Month
+                                </a>
+                                <div class="m-dropdown__wrapper">
+                                    <span class="m-dropdown__arrow m-dropdown__arrow--right m-dropdown__arrow--adjust"></span>
+                                    <div class="m-dropdown__inner">
+                                        <div class="m-dropdown__body">
+                                            <div class="m-dropdown__content">
+                                                <ul class="m-nav">
+                                                    <li class="m-nav__section m-nav__section--first">
+                                                        <span class="m-nav__section-text">
+                                                            Quick Actions
+                                                        </span>
+                                                    </li>
+                                                    <li class="m-nav__item">
+                                                        <a href="" class="m-nav__link">
+                                                            <span class="m-nav__link-text">
+                                                                Last Month
+                                                            </span>
+                                                        </a>
+                                                    </li>
+                                                    <li class="m-nav__item">
+                                                        <a href="" class="m-nav__link">
+                                                            <span class="m-nav__link-text">
+                                                                Last Year
+                                                            </span>
+                                                        </a>
+                                                    </li>
+                                                    <li class="m-nav__item">
+                                                        <a href="" class="m-nav__link">
+                                                            <span class="m-nav__link-text">
+                                                                All Time
+                                                            </span>
+                                                        </a>
+                                                    </li>
+                                                </ul>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </li>
 						</ul>
                     </div>
                 </div>
@@ -198,9 +202,9 @@
 				</div>
 			</div>
 		</div>
-	<!-- start::Active transactions graph -->
+	    <!-- start::Active transactions graph -->
 
-	<!-- start::cancelled transactions graph -->
+	    <!-- start::cancelled transactions graph -->
         <div class="col-4">
             <div class="m-portlet">
                 <div class="m-portlet__head">
@@ -222,84 +226,167 @@
 				</div>
 			</div>
 		</div>
+        <!-- end::cancelled transactions graph -->
 	</div>
-	<!-- end::cancelled transactions graph -->
-<!-- start::Total transactions graph -->
+
+    <!-- start::Total transactions graph -->
   
-<div class='row'>
-  <div class='col-6'>
-  <div class='m-portlet'>
-  <div class="m-portlet__head">
-  <div class="m-portlet__head-caption">
-  <div class="m-portlet__head-title">
+    <div class='row'>
+        <div class='col-6'>
+            <div class='m-portlet'>
+                <div class="m-portlet__head">
+                    <div class="m-portlet__head-caption">
+                        <div class="m-portlet__head-title">
                             <h3 class="m-portlet__head-text">Receiving</h3>
                         </div>
-</div>
-</div>
-<div class='m-portlet__body'>
-  <div class='form-group row'>
-<div class="input-group input-group-sm mb-3 col-3">
-<input type="search" id="receiveInput" class="form-control rounded" placeholder="Search" aria-label="Search" aria-describedby="search-addon" />
-</div>
-<div class="input-group input-group-sm mb-3 col-3">
-                        <input type="text" name="daterange" class="form-control" id="receive_daterange" readonly="" placeholder="Select Daterange">
-</div>
-</div>
-<table class='table' id='receiving1'>  
-    <thead>
-    <tr>
-    <th scope="col">Stock Code</th>
-      <th scope="col">Description</th>
-      <th scope="col">Total Receiving</th>
-    </tr>
-  </thead>
-  <tbody></tbody>
-</table>
-</div>
+                    </div>
+                </div>
+                <div class='m-portlet__body'>
+                    <div class='form-group row'>
+                        <div class="input-group input-group-sm mb-3 col-3">
+                            <input type="search" id="receiveInput" class="form-control rounded" placeholder="Search" aria-label="Search" aria-describedby="search-addon" />
+                        </div>
+                        <div class="input-group input-group-sm mb-3 col-3">
+                            <input type="text" name="daterange" class="form-control" id="receive_daterange" readonly="" placeholder="Select Daterange">
+                        </div>
+                    </div>
+                    <table class='table' id='receiving1'>  
+                        <thead>
+                            <tr>
+                                <th scope="col">Stock Code</th>
+                                <th scope="col">Description</th>
+                                <th scope="col">Total Receiving</th>
+                            </tr>
+                        </thead>
+                        <tbody></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
 
-
-  </div>
-  </div>
-
-  <div class='col-6'>
-    <div class='m-portlet'>
-    <div class="m-portlet__head">
-  <div class="m-portlet__head-caption">
-  <div class="m-portlet__head-title">
+        <div class='col-6'>
+            <div class='m-portlet'>
+                <div class="m-portlet__head">
+                    <div class="m-portlet__head-caption">
+                        <div class="m-portlet__head-title">
                             <h3 class="m-portlet__head-text">Issuance</h3>
                         </div>
-</div>
-</div>
-<div class='m-portlet__body'>
-<div class='form-group row'>
-<div class="input-group input-group-sm mb-3 col-3">
-<input type="search" id="issuanceInput" class="form-control rounded" placeholder="Search" aria-label="Search2" aria-describedby="search-addon" />
-</div>
-<div class="input-group input-group-sm mb-3 col-3">
-                        <input type="text" name="daterange" class="form-control" id="issuance_daterange" readonly="" placeholder="Select Daterange">
-</div>
-  </div>
-<table class='table' id='issuance1'>  
-    <thead>
-    <tr>
-    <th >Stock Code</th>
-      <th >Description</th>
-      <th >Total issuance</th>
-    </tr>
-  </thead>
-  <tbody></tbody>
-</table>
-</div>
-  </div>
-  </div>
+                    </div>
+                </div>
+                <div class='m-portlet__body'>
+                    <div class='form-group row'>
+                        <div class="input-group input-group-sm mb-3 col-3">
+                            <input type="search" id="issuanceInput" class="form-control rounded" placeholder="Search" aria-label="Search2" aria-describedby="search-addon" />
+                        </div>
+                        <div class="input-group input-group-sm mb-3 col-3">
+                            <input type="text" name="daterange" class="form-control" id="issuance_daterange" readonly="" placeholder="Select Daterange">
+                        </div>
+                    </div>
+                    <table class='table' id='issuance1'>  
+                        <thead>
+                            <tr>
+                                <th>Stock Code</th>
+                                <th>Description</th>
+                                <th>Total issuance</th>
+                            </tr>
+                        </thead>
+                        <tbody></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
 
 
-  </div>
-
-
-<!-- end::Total transactions graph -->
-
+    <!-- end::Total transactions graph -->
     <!-- here -->
+
+    <div class="row mt-3">
+        <div class="col-12">
+            <div class="m-portlet">
+                <div class="m-portlet__head">
+                    <div class="m-portlet__head-caption">
+                        <div class="m-portlet__head-title">
+                            <h3 class="m-portlet__head-text">Inventory - Nearing Minimum Qty.</h3>
+                        </div>
+                    </div>
+                    <div class="m-portlet__head-tools">
+                        <button class="btn btn-default btnNew"
+                                data-toggle="modal" data-target="#inventory-items-for-nearing-min-qty">
+                            SHOW TABULAR LIST
+                        </button>
+                    </div>
+                </div>
+                <div class="m-portlet__body">
+                    <div class="row"
+                         style="padding: 8px 0 16px;">
+                        <div class="col-xl-8 col-lg-8 col-md-8 col-sm-12"
+                             style="padding-left: 76px;">
+                            <div class="m-btn-group m-btn-group--pill btn-group btn-group-sm">
+                                <button id="first-inv-nearing-min-qty" onclick="move('first', 'nearing min. qty.')"
+                                        class="btn m-btn btn-default"
+                                        style="padding-left: 16px;">First
+                                </button>
+                                <button id="prev-inv-nearing-min-qty" onclick="move('prev', 'nearing min. qty.')"
+                                        class="btn m-btn btn-default">Previous
+                                </button>
+                                <input id="page-content-inv-nearing-min-qty"
+                                       type="text" class="form-control text-center"
+                                       readonly value="Loading..." style="text-transform: none;">
+                                <button id="next-inv-nearing-min-qty" onclick="move('next', 'nearing min. qty.')"
+                                        class="btn m-btn btn-default">Next
+                                </button>
+                                <button id="last-inv-nearing-min-qty" onclick="move('last', 'nearing min. qty.')"
+                                        class="btn m-btn btn-default"
+                                        style="padding-right: 16px;">Last
+                                </button>
+                            </div>
+                        </div>
+                        <div class="col-xl-4 col-lg-4 col-md-4 col-sm-12"
+                             style="padding-right: 62px;">
+                            <div class="d-flex flex-row">
+                                <div class="m-input-icon m-input-icon--left m-input-icon--right mr-2">
+                                    <input type="search" class="form-control m-input m-input--pill"
+                                           id="search-inventory-inv-nearing-min-qty"
+                                           placeholder="Looking for an item? Search here...">
+                                    <span class="m-input-icon__icon m-input-icon__icon--left">
+                                        <span>
+                                            <i class="fa fa-search"></i>
+                                        </span>
+                                    </span>
+                                    <span class="m-input-icon__icon m-input-icon__icon--right d-none"
+                                          id="clear-search-container-inv-nearing-min-qty">
+                                        <span>
+                                            <i class="fa fa-times" id="clear-search-inv-nearing-min-qty"></i>
+                                        </span>
+                                    </span>
+                                </div>
+                                <div class="flex-grow-0 flex-shrink-0">
+                                    <button class="btn btn-success m-btn m-btn--icon m-btn--icon-only m-btn--pill"
+                                            data-toggle="m-tooltip" data-original-title="Sort & Filter Options"
+                                            data-skin="dark" data-delay='{"show": 300}'
+                                            onclick="openAdvanceFilterModal('nearing min qty')">
+                                        <i class="fa fa-cog"></i>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div id="no-data-nearing-min-qty" class="mt-4">
+                        <h4>
+                            <i class="fa fa-line-chart"></i>
+                            <span>No record to show.</span>
+                        </h4>
+                    </div>
+                    <div id="inventory-chart-nearing-min-qty"></div>
+                    <div class="legend-container-nearing-min-qty d-flex flex-row justify-content-center align-items-center"
+                         style="margin-top: 32px;">
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <div class="row mt-3" id="scope-of-work">
         <div class="col-12">
             <div class="m-portlet">
@@ -310,13 +397,69 @@
                         </div>
                     </div>
                     <div class="m-portlet__head-tools">
+                        <div class="row justify-content-end">
+                            <div class="col-md-4">
+                                <select id="scope-tags" class="form-control"></select>
+                            </div>
+                        </div>
                     </div>
                 </div>
                 <div class="m-portlet__body">
-                    <div class="row"
-                         style="padding: 8px 0 16px;">
-                        <div class="col-xl-8 col-lg-8 col-md-8 col-sm-12" style="padding-left: 76px;">
-                            <!-- <div id="chart-scope-of-work"></div> -->
+                    <div class="row">
+                        <div class="col-12">
+                            <div class="m-scrollable m-scrollable--track m-scroller ps ps--active-y" data-scrollable="true" style="height: 250px; overflow: hidden;">
+                                <div id="mCSB_3_container" class="mCSB_container" style="position: relative; top: 0px; left: 0px;" dir="ltr">
+                                    <template v-if="!isEmpty(row)">
+                                        <template v-for="(item, index) in row">
+                                            <div class="mb-4">
+                                                <h5 class="text-center"> <strong>SCOPE OF WORK:</strong> {{ index }} </h5>
+                                                <template v-if="!isEmpty(item)">
+                                                    <template v-for="(v, i) in item">
+        
+                                                        <div class="row mb-2">
+                                                            <div class="col-md-8 offset-md-2">
+                                                                <h6><strong>SUB OF SCOPE:</strong> {{ i }}</h6>
+        
+                                                                <template v-if="!isEmpty(v)">
+                                                                    <template v-for="(vv, ii) in v">
+                                                                        <div class="row mb-2 align-items-center">
+                                                                            <div class="col-md-4 text-right">
+                                                                                <h6 class="mb-0">{{ vv.text }}</h6>
+                                                                            </div>
+                                                                            <div class="col-md-7">
+                                                                                <template v-if="vv.total_received_issued == '0' || vv.total_received_issued == '0.00'">
+                                                                                    <div class="progress" style="height: 17px; display: block">
+                                                                                        {{ vv.total_received_issued }}%
+                                                                                    </div>
+                                                                                </template>
+                                                                                <template v-else>
+                                                                                    <div class="progress" style="height: 17px">
+                                                                                        <div class="progress-bar" :class="progressBg(vv.total_received_issued)" role="progressbar" style="height: 100%" :style="'width:' + vv.total_received_issued + '%'" aria-valuenow="25" aria-valuemin="0" aria-valuemax="100">
+                                                                                            {{ vv.total_received_issued }}%
+                                                                                        </div>
+                                                                                    </div>
+                                                                                </template>
+                                                                            </div>
+                                                                        </div>
+                                                                    </template>
+                                                                </template>
+                                                            </div>
+                                                        </div>
+                                                    </template>
+                                                </template>
+                                            </div>
+                                        </template>
+                                    </template>
+                                    <template v-else class="text-center">
+                                        <div class="row justify-content-center align-items-center" style="height: 250px">
+                                            <h3>NO DATA FOUND.</h3>
+                                        </div>
+                                    </template>
+                                </div>
+                                <div class="ps__rail-x" style="left: 0px; bottom: 0px;">
+                                    <div class="ps__thumb-x" tabindex="0" style="left: 0px; width: 0px;"></div>
+                                </div>
+                            </div>
                         </div>
                     </div>
                 </div>
@@ -324,7 +467,7 @@
         </div>
     </div>
 
-    <div class="row mt-3">
+    <!-- <div class="row mt-3">
         <div class="col-12">
             <div class="m-portlet">
                 <div class="m-portlet__head">
@@ -408,95 +551,7 @@
                 </div>
             </div>
         </div>
-    </div>
-
-
-
-    <div class="row mt-3">
-        <div class="col-12">
-            <div class="m-portlet">
-                <div class="m-portlet__head">
-                    <div class="m-portlet__head-caption">
-                        <div class="m-portlet__head-title">
-                            <h3 class="m-portlet__head-text">Inventory - Nearing Minimum Qty.</h3>
-                        </div>
-                    </div>
-                    <div class="m-portlet__head-tools">
-                        <button class="btn btn-default btnNew"
-                                data-toggle="modal" data-target="#inventory-items-for-nearing-min-qty">
-                            SHOW TABULAR LIST
-                        </button>
-                    </div>
-                </div>
-                <div class="m-portlet__body">
-                    <div class="row"
-                         style="padding: 8px 0 16px;">
-                        <div class="col-xl-8 col-lg-8 col-md-8 col-sm-12"
-                             style="padding-left: 76px;">
-                            <div class="m-btn-group m-btn-group--pill btn-group btn-group-sm">
-                                <button id="first-inv-nearing-min-qty" onclick="move('first', 'nearing min. qty.')"
-                                        class="btn m-btn btn-default"
-                                        style="padding-left: 16px;">First
-                                </button>
-                                <button id="prev-inv-nearing-min-qty" onclick="move('prev', 'nearing min. qty.')"
-                                        class="btn m-btn btn-default">Previous
-                                </button>
-                                <input id="page-content-inv-nearing-min-qty"
-                                       type="text" class="form-control text-center"
-                                       readonly value="Loading..." style="text-transform: none;">
-                                <button id="next-inv-nearing-min-qty" onclick="move('next', 'nearing min. qty.')"
-                                        class="btn m-btn btn-default">Next
-                                </button>
-                                <button id="last-inv-nearing-min-qty" onclick="move('last', 'nearing min. qty.')"
-                                        class="btn m-btn btn-default"
-                                        style="padding-right: 16px;">Last
-                                </button>
-                            </div>
-                        </div>
-                        <div class="col-xl-4 col-lg-4 col-md-4 col-sm-12"
-                             style="padding-right: 62px;">
-                            <div class="d-flex flex-row">
-                                <div class="m-input-icon m-input-icon--left m-input-icon--right mr-2">
-                                    <input type="search" class="form-control m-input m-input--pill"
-                                           id="search-inventory-inv-nearing-min-qty"
-                                           placeholder="Looking for an item? Search here...">
-                                    <span class="m-input-icon__icon m-input-icon__icon--left">
-                                        <span>
-                                            <i class="fa fa-search"></i>
-                                        </span>
-                                    </span>
-                                    <span class="m-input-icon__icon m-input-icon__icon--right d-none"
-                                          id="clear-search-container-inv-nearing-min-qty">
-                                        <span>
-                                            <i class="fa fa-times" id="clear-search-inv-nearing-min-qty"></i>
-                                        </span>
-                                    </span>
-                                </div>
-                                <div class="flex-grow-0 flex-shrink-0">
-                                    <button class="btn btn-success m-btn m-btn--icon m-btn--icon-only m-btn--pill"
-                                            data-toggle="m-tooltip" data-original-title="Sort & Filter Options"
-                                            data-skin="dark" data-delay='{"show": 300}'
-                                            onclick="openAdvanceFilterModal('nearing min qty')">
-                                        <i class="fa fa-cog"></i>
-                                    </button>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                    <div id="no-data-nearing-min-qty" class="mt-4">
-                        <h4>
-                            <i class="fa fa-line-chart"></i>
-                            <span>No record to show.</span>
-                        </h4>
-                    </div>
-                    <div id="inventory-chart-nearing-min-qty"></div>
-                    <div class="legend-container-nearing-min-qty d-flex flex-row justify-content-center align-items-center"
-                         style="margin-top: 32px;">
-                    </div>
-                </div>
-            </div>
-        </div>
-    </div>
+    </div> -->
 
     <!-- STORAGE LIFE GRAPH -->
     <div class="row mt-3">
@@ -579,8 +634,8 @@
     </div>
     <!-- END STORAGE LIFE GRAPH -->
 
+    <!-- START GRAPH FOR MIN.QTY. SETTING -->
     <div class="row">
-        <!-- START GRAPH FOR MIN.QTY. SETTING -->
         <div class="col-xl-6 col-lg-6 col-md-6 col-sm-12">
             <div class="m-portlet">
                 <div class="m-portlet__head">
@@ -685,8 +740,8 @@
         <!-- END GRAPH FOR MAX.QTY SETTING -->
     </div>
 
+    <!-- START GRAPH FOR REORDER QTY. SETTING -->
     <div class="row">
-        <!-- START GRAPH FOR REORDER QTY. SETTING -->
         <div class="col-xl-6 col-lg-6 col-md-6 col-sm-12">
             <div class="m-portlet">
                 <div class="m-portlet__head">
@@ -792,7 +847,6 @@
     </div>
 
     <div class="row">
-
         <div class="col-md-6 col-lg-6">
             <div class="m-portlet m-portlet--mobile">
                 <div class="m-portlet__head">
