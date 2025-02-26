@@ -257,6 +257,8 @@
                 var data = e.params.data;
 
                 select2Scope('#scope', true, data.id);
+            }).on('select2:unselect', function(e){
+                select2Scope('#scope', true);
             });
         }
     }

@@ -1349,14 +1349,14 @@
                             html += `<div class="alert alert-danger m-alert m-alert--air m-alert--outline m-alert--outline-2x fade show mt-2" role="alert">`;
                                 html += `The quantity you entered has exceeded the total scope budget. Please create an extension request.<br>`;
 
+                                html += `<b>Total Budget:</b> ${_total_scope_limit}<br>`;
+                                html += `<b>Current Quantity:</b> ${_current_selected_qty}<br>`;
+
                                 if (_total_scope_limit_in_temp) {
-                                    html += `<b>Total Budget:</b> ${_total_scope_limit}<br>`;
-                                    html += `<b>Current Quantity:</b> ${_current_selected_qty}<br>`;
                                     html += `<b>Current Added Quantity:</b> ${_total_scope_limit_in_temp}<br>`;
-                                    html += `<b>Total Allowable:</b> ${_tempTotal}`;
-                                } else {
-                                    html += `<b>Total Budget:</b> ${_total_scope_limit}<br>`;
-                                    html += `<b>Current Quantity:</b> ${_current_selected_qty}<br>`;
+                                } 
+
+                                if (parseFloat(_current_total_qty) > 0) {
                                     html += `<b>Total Allowable:</b> ${_current_total_qty}<br>`;
                                 }
 
@@ -1452,14 +1452,14 @@
                     html += `<div class="alert alert-danger m-alert m-alert--air m-alert--outline m-alert--outline-2x fade show mt-2" role="alert">`;
                         html += `The quantity you entered has exceeded the total scope budget. Please create an extension request.<br>`;
 
+                        html += `<b>Total Budget:</b> ${_total_scope_limit}<br>`;
+                        html += `<b>Current Quantity:</b> ${_current_selected_qty}<br>`;
+
                         if (_total_scope_limit_in_temp) {
-                            html += `<b>Total Budget:</b> ${_total_scope_limit}<br>`;
-                            html += `<b>Current Quantity:</b> ${_current_selected_qty}<br>`;
                             html += `<b>Current Added Quantity:</b> ${_total_scope_limit_in_temp}<br>`;
-                            html += `<b>Total Allowable:</b> ${_tempTotal}`;
-                        } else {
-                            html += `<b>Total Budget:</b> ${_total_scope_limit}<br>`;
-                            html += `<b>Current Quantity:</b> ${_current_selected_qty}<br>`;
+                        } 
+
+                        if (parseFloat(_current_total_qty) > 0) {
                             html += `<b>Total Allowable:</b> ${_current_total_qty}<br>`;
                         }
 

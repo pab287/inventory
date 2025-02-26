@@ -427,15 +427,15 @@
                                                                                 <h6 class="mb-0">{{ vv.text }}</h6>
                                                                             </div>
                                                                             <div class="col-md-7">
-                                                                                <template v-if="vv.total_received_issued == '0' || vv.total_received_issued == '0.00'">
+                                                                                <template v-if="vv.overall_total == '0' || vv.overall_total == '0.00'">
                                                                                     <div class="progress" style="height: 17px; display: block">
-                                                                                        {{ vv.total_received_issued }}%
+                                                                                        {{ vv.overall_total }}%
                                                                                     </div>
                                                                                 </template>
                                                                                 <template v-else>
                                                                                     <div class="progress" style="height: 17px">
-                                                                                        <div class="progress-bar" :class="progressBg(vv.total_received_issued)" role="progressbar" style="height: 100%" :style="'width:' + vv.total_received_issued + '%'" aria-valuenow="25" aria-valuemin="0" aria-valuemax="100">
-                                                                                            {{ vv.total_received_issued }}%
+                                                                                        <div class="progress-bar" :class="progressBg(vv.overall_total)" role="progressbar" style="height: 100%" :style="'width:' + vv.overall_total + '%'" aria-valuenow="25" aria-valuemin="0" aria-valuemax="100">
+                                                                                            {{ vv.overall_total }}%
                                                                                         </div>
                                                                                     </div>
                                                                                 </template>

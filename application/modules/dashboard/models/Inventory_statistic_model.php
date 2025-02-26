@@ -1740,6 +1740,7 @@
             }
 
             $this->db->from($this->tagTable);
+            $this->db->order_by('code', 'asc');
             $query = $this->db->get();
 
             if ($query->num_rows() > 0) {
