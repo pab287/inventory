@@ -133,30 +133,38 @@
             $resultSet = array();
 
             if(isset($post) && $post){
-                $data = array(
-                    'code' => trim($post['code']),
-                    'description' => trim($post['description']),
-                    'tags' => serialize($post['project']),
-                    'created_by' => $this->loggedUser['emp_id'],
-                    'added_dt' => date('Y-m-d H:i:s')
-                );
+                $checkCode = $this->db->get_where($this->table, array('UPPER(code)' => trim(strtoupper($post['code']))));
 
-                $code = trim($post['code']);
-                $description = trim($post['description']);
-
-                $query = $this->db->insert($this->table, $data);
-
-                if($query){
-                    $resultSet['state'] = true;
-                    $resultSet['msg'] = 'Successfully Added Scope of Work';
-
-                    $this->core_layout->saveLog("Added new Scope of Work `$description` with code `$code`", $this->loggedUserName);
-                }else{
+                if ($checkCode->num_rows() > 0) {
                     $resultSet['state'] = false;
-                    $resultSet['msg'] = 'Failed to add new Scope of Work.';
-
-                    $this->core_layout->saveLog("Failed to add new Scope of Work `$description` with code `$code`", $this->loggedUserName);
+                    $resultSet['msg'] = 'Code already exist!';
+                } else {
+                    $data = array(
+                        'code' => trim($post['code']),
+                        'description' => trim($post['description']),
+                        'tags' => serialize($post['project']),
+                        'created_by' => $this->loggedUser['emp_id'],
+                        'added_dt' => date('Y-m-d H:i:s')
+                    );
+    
+                    $code = trim($post['code']);
+                    $description = trim($post['description']);
+    
+                    $query = $this->db->insert($this->table, $data);
+    
+                    if($query){
+                        $resultSet['state'] = true;
+                        $resultSet['msg'] = 'Successfully Added Scope of Work';
+    
+                        $this->core_layout->saveLog("Added new Scope of Work `$description` with code `$code`", $this->loggedUserName);
+                    }else{
+                        $resultSet['state'] = false;
+                        $resultSet['msg'] = 'Failed to add new Scope of Work.';
+    
+                        $this->core_layout->saveLog("Failed to add new Scope of Work `$description` with code `$code`", $this->loggedUserName);
+                    }
                 }
+
             }else{
                 $resultSet['state'] = false;
                 $resultSet['msg'] = 'No Data Found.';
@@ -344,39 +352,46 @@
             $resultSet = array();
 
             if(isset($post) && $post){
-                $code = trim($post['code']);
-                $description = trim($post['description']);
+                $checkCode = $this->db->get_where($this->subTable, array('UPPER(code)' => trim(strtoupper($post['code']))));
 
-                $tempArray = array();
-                foreach($post['item_field'] as $key => $row){
-                    $tempArray[$key]['item'] = $row;
-                }
-
-                foreach($post['limit_field'] as $key => $row){
-                    $tempArray[$key]['limit'] = number_format($row, 2, '.', '');
-                }
-                
-                $data = array(
-                    'parent_id' => $post['scope'],
-                    'code' => $code,
-                    'description' => $description,
-                    'item_limit_meta' => @serialize($tempArray),
-                    'created_by' => $this->getLoggedInUser()['id'],
-                    'added_dt' => date('Y-m-d H:i:s')
-                );
-
-                $query = $this->db->insert($this->subTable, $data);
-
-                if($query){
-                    $resultSet['state'] = true;
-                    $resultSet['msg'] = 'Successfully Added Sub Scope of Work';
-
-                    $this->core_layout->saveLog("Added new Sub Scope of Work `$description` with code `$code`", $this->loggedUserName);
-                }else{
+                if($checkCode->num_rows() > 0){
                     $resultSet['state'] = false;
-                    $resultSet['msg'] = 'Failed to add new Sub Scope of Work.';
-
-                    $this->core_layout->saveLog("Failed to add new Sub Scope of Work `$description` with code `$code`", $this->loggedUserName);
+                    $resultSet['msg'] = 'Code already exist!';
+                } else {
+                    $code = trim($post['code']);
+                    $description = trim($post['description']);
+    
+                    $tempArray = array();
+                    foreach($post['item_field'] as $key => $row){
+                        $tempArray[$key]['item'] = $row;
+                    }
+    
+                    foreach($post['limit_field'] as $key => $row){
+                        $tempArray[$key]['limit'] = number_format($row, 2, '.', '');
+                    }
+                    
+                    $data = array(
+                        'parent_id' => $post['scope'],
+                        'code' => $code,
+                        'description' => $description,
+                        'item_limit_meta' => @serialize($tempArray),
+                        'created_by' => $this->getLoggedInUser()['id'],
+                        'added_dt' => date('Y-m-d H:i:s')
+                    );
+    
+                    $query = $this->db->insert($this->subTable, $data);
+    
+                    if($query){
+                        $resultSet['state'] = true;
+                        $resultSet['msg'] = 'Successfully Added Sub Scope of Work';
+    
+                        $this->core_layout->saveLog("Added new Sub Scope of Work `$description` with code `$code`", $this->loggedUserName);
+                    }else{
+                        $resultSet['state'] = false;
+                        $resultSet['msg'] = 'Failed to add new Sub Scope of Work.';
+    
+                        $this->core_layout->saveLog("Failed to add new Sub Scope of Work `$description` with code `$code`", $this->loggedUserName);
+                    }
                 }
             }else{
                 $resultSet['state'] = false;
