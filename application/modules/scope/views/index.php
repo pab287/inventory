@@ -1257,6 +1257,8 @@
                 var instance = this;
                 var val = e.target.value;
 
+                console.log(arr);
+
                 if (parseFloat(val) < parseFloat(arr.limit)) {
                     var total_remaining = parseFloat(arr.limit) - parseFloat(arr.issued_qty);
 
@@ -1273,7 +1275,8 @@
                     } else {
 
                         swal.fire({
-                            title: 'Reason for adjustment?',
+                            title: `Reason for adjustment?`,
+                            html: `You are about to adjust the budget for '<strong>${arr.text.toUpperCase()}</strong>'. Please specify the reason for the adjustment.`,
                             input: 'textarea',
                             icon: 'warning',
                             showCancelButton: true,
@@ -1295,7 +1298,7 @@
                                 } else {
                                     Swal.fire({
                                         'title': 'Reason is required.',
-                                        'text': 'Updated item limit will not be saved for approval.',
+                                        'text': 'Updated item limit will be reverted to its original value.',
                                         'icon': 'warning'
                                     })
 
@@ -1311,6 +1314,7 @@
                 if (parseFloat(val) > parseFloat(arr.limit)) {
                     swal.fire({
                         title: 'Reason for adjustment?',
+                        html: `You are about to adjust the budget for '<strong>${arr.text.toUpperCase()}</strong>'. Please specify the reason for the adjustment.`,
                         input: 'textarea',
                         icon: 'warning',
                         showCancelButton: true,
@@ -1332,7 +1336,7 @@
                             } else {
                                 Swal.fire({
                                     'title': 'Reason is required.',
-                                    'text': 'Updated item limit will not be saved for approval.',
+                                    'text': 'Updated item limit will be reverted to its original value.',
                                     'icon': 'warning'
                                 });
 
