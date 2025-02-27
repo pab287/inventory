@@ -1816,7 +1816,7 @@
                         toastr.error(data.msg, "Notice", 5000);
                     }
                     
-                    $(".btn-submit").removeClass("m-btn--custom m-loader m-loader--light m-loader--right");
+                    $("#modal-scope_of_work-tag .btn-submit").removeClass("m-btn--custom m-loader m-loader--light m-loader--right");
                 }
             })
 
