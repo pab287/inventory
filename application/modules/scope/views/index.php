@@ -72,17 +72,30 @@
                 <div class="m-portlet__body">
         		    <ul class="nav nav-tabs  m-tabs-line" role="tablist">
                         <li class="nav-item m-tabs__item">
-                            <a class="nav-link m-tabs__link active" data-toggle="tab" href="#m_tabs_1_1" role="tab" onclick="tabScope('parent', 1)">Scope of Work</a>
+                            <a class="nav-link m-tabs__link active" data-toggle="tab" href="#m_tabs_1_1" role="tab" onclick="tabScope('tags', 1)">Project Tags</a>
                         </li>
                         <li class="nav-item m-tabs__item">
-                            <a class="nav-link m-tabs__link" data-toggle="tab" href="#m_tabs_1_2" role="tab" onclick="tabScope('child', 2)">Sub Scope of Work</a>
+                            <a class="nav-link m-tabs__link" data-toggle="tab" href="#m_tabs_1_2" role="tab" onclick="tabScope('parent', 2)">Scope of Work</a>
                         </li>
                         <li class="nav-item m-tabs__item">
-                            <a class="nav-link m-tabs__link" data-toggle="tab" href="#m_tabs_1_3" role="tab" onclick="tabScope('tags', 3)">Project Tags</a>
+                            <a class="nav-link m-tabs__link" data-toggle="tab" href="#m_tabs_1_3" role="tab" onclick="tabScope('child', 3)">Sub Scope of Work</a>
                         </li>
                     </ul>                        
                     <div class="tab-content">
                         <div class="tab-pane active" id="m_tabs_1_1" role="tabpanel">
+                            <div class="m_datatable m-datatable m-datatable--default m-datatable--loaded m-datatable--scroll">
+                                <table class="table table-striped table-bordered" id="table-tags" width="100%">
+                                    <thead>
+                                        <th>Code</th>
+                                        <th>Description</th>
+                                        <th>Status</th>
+                                        <th>Action</th>
+                                    </thead>
+                                    <tbody></tbody>
+                                </table>
+                            </div>
+                        </div>
+                        <div class="tab-pane" id="m_tabs_1_2" role="tabpanel">
                             <div class="m_datatable m-datatable m-datatable--default m-datatable--loaded m-datatable--scroll">
                                 <table class="table table-striped table-bordered" id="table-scope" width="100%">
                                     <thead>
@@ -98,7 +111,7 @@
                                 </table>
                             </div> 
                         </div>
-                        <div class="tab-pane" id="m_tabs_1_2" role="tabpanel">
+                        <div class="tab-pane" id="m_tabs_1_3" role="tabpanel">
                             <div class="m_datatable m-datatable m-datatable--default m-datatable--loaded m-datatable--scroll">
                                 <table class="table table-striped table-bordered" id="table-sub_scope" width="100%">
                                     <thead>
@@ -109,19 +122,6 @@
                                             <th>Status</th>
                                             <th>Action</th>
                                         </tr>
-                                    </thead>
-                                    <tbody></tbody>
-                                </table>
-                            </div>
-                        </div>
-                        <div class="tab-pane" id="m_tabs_1_3" role="tabpanel">
-                            <div class="m_datatable m-datatable m-datatable--default m-datatable--loaded m-datatable--scroll">
-                                <table class="table table-striped table-bordered" id="table-tags" width="100%">
-                                    <thead>
-                                        <th>Code</th>
-                                        <th>Description</th>
-                                        <th>Status</th>
-                                        <th>Action</th>
                                     </thead>
                                     <tbody></tbody>
                                 </table>
@@ -533,6 +533,7 @@
 
     var table = $("#table-scope").DataTable({
         dom: '<"toolbar">frtlip',
+        deferLoading: 0,
         serverSide: true,
         processing: true,
         destroy: true,
@@ -1746,7 +1747,6 @@
     // project tags
     var tagTable = $("#table-tags").DataTable({
         dom: '<"toolbar">frtlip',
-        deferLoading: 0,
         serverSide: true,
         processing: true,
         destroy: true,

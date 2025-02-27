@@ -729,20 +729,19 @@
                                 $("#cb-negative-variance-input").attr("disabled", "");
 
                                 toastr.success(data.toastr_msg, "Item has been added", 5000);
+
+                                $("#form-item-new").trigger("reset");
+                                $("#item-collection").val('').trigger('change');
+                                $(".qty").attr('readonly', false);
+
+                                $(".has_scope").slideUp();
+
+                                selectedItem = 0;
+                                _dtissuance_contents.ajax.reload();
                             } else {
                                 toastr.error(data.toastr_msg, "Error inventory item", 5000);
                             }
                             $(".btn-submit").removeClass("m-btn--custom m-loader m-loader--light m-loader--right");
-                            _dtissuance_contents.ajax.reload();
-
-                            $("#form-item-new").trigger("reset");
-                            $("#item-collection").val('').trigger('change');
-                            $(".qty").attr('readonly', false);
-
-                            select2Scope('#scope', true);
-                            select2SubScope('#sub-scope', true);
-
-                            selectedItem = 0;
                         }
                     });
                 }
@@ -1524,6 +1523,7 @@
             $("#item-collection").attr('disabled', true);
 
             select2Scope('#scope', true);
+            select2SubScope('#sub-scope', true);
             $("#sub-scope").attr('disabled', true);
             select2Item('#item-collection', true);
         }else{
