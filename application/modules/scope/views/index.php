@@ -153,7 +153,7 @@
 					</div>
                     <div class="form-group">
                         <label class="form-control-label">Projects</label>
-                        <select name="project[]" class="form-control" id="project-tags" multiple data-validation="required"></select>
+                        <select name="project[]" class="form-control" id="project-tags" multiple></select>
                     </div>
 				</div>
 				<div class="modal-footer">
@@ -185,7 +185,7 @@
 
                     <div class="form-group">
                         <label class="form-control-label">Projects</label>
-                        <select name="project[]" class="form-control" id="edit-project-tags" multiple data-validation="required"></select>
+                        <select name="project[]" class="form-control" id="edit-project-tags" multiple></select>
                     </div>
 
                     <div class="form-group">

@@ -90,7 +90,9 @@
                     $tags = array();
 
                     if (is_array($meta)) {
-                        $tags = $this->getTags($meta, 'table');
+                        if (count($meta) > 0) {
+                            $tags = $this->getTags($meta, 'table');
+                        }
                     }
 
                     $row->tags = $tags;
@@ -142,7 +144,7 @@
                     $data = array(
                         'code' => trim($post['code']),
                         'description' => trim($post['description']),
-                        'tags' => serialize($post['project']),
+                        'tags' => isset($post['project']) ? serialize($post['project']) : serialize(array()), 
                         'created_by' => $this->loggedUser['emp_id'],
                         'added_dt' => date('Y-m-d H:i:s')
                     );
@@ -186,7 +188,9 @@
                 $row->tags = @unserialize($row->tags);
 
                 if (is_array($row->tags)) {
-                    $row->tags = $this->getTags($row->tags);
+                    if (count($row->tags) > 0) {
+                        $row->tags = $this->getTags($row->tags);
+                    }
                 }
 
                 $resultSet['response'] = true;
@@ -210,7 +214,7 @@
                 $data = array(
                     'code' => trim($post['code']),
                     'description' => trim($post['description']),
-                    'tags' => serialize($post['project']),
+                    'tags' => isset($post['project']) ? serialize($post['project']) : serialize(array()),
                     'updated_by' => $this->loggedUser['emp_id'],
                     'status' => $post['status'],
                     'updated_dt' => date('Y-m-d H:i:s')
