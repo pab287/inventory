@@ -736,6 +736,17 @@
 
                                 $(".has_scope").slideUp();
 
+                                let _temp = [];
+                                $.each(_tempItems, function(i, v) {
+
+                                    if (!_scopeItems.includes(v.id)) {
+                                        v.text = v.name;
+                                        _temp.push(v);
+                                    }
+                                });
+                                
+                                select2Item('#item-collection', true, _temp);
+
                                 selectedItem = 0;
                                 _dtissuance_contents.ajax.reload();
                             } else {
