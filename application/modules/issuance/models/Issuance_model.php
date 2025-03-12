@@ -1330,8 +1330,10 @@
             }
 
             if(isset($get['q']) && $get['q']){
-                $this->db->like('code', $get['q'], 'both');
-                $this->db->or_like('description', $get['q'], 'both');
+                $this->db->group_start();
+                    $this->db->like('code', $get['q'], 'both');
+                    $this->db->or_like('description', $get['q'], 'both');
+                $this->db->group_end();
             }
 
             $query = $this->db->get();
@@ -1351,7 +1353,7 @@
                                 $rs->item_in_issuance_count = $this->countItemInIssuance($item, $parentId, $rs->id);
                             }
                         } else {
-                            foreach ($meta as $key => $value) {
+                            foreach ($meta as $k => $value) {
                                 $_items = array(
                                     'item' => $value['item'],
                                     'limit' => $value['limit'],
@@ -1362,8 +1364,9 @@
 
                             $rs->items = $_arrData;
                         }
-                    }
 
+                    }
+                    
                     unset($rs->item_limit_meta);
 
                     $arrData[$key] = $rs;

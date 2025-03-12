@@ -1207,6 +1207,7 @@
             currentTarget.select2({
                 placeholder: { id: '-1', text: 'Select an option' },
                 width: '100%',
+                dropdownParent: $('#modal-item-lookup'),
                 ajax: {
                     url: '<?php echo base_url('issuance/get_all_scope'); ?>',
                     delay: 250,
@@ -1254,6 +1255,7 @@
             currentTarget.select2({
                 placeholder: { id: '-1', text: 'Select an option' },
                 width: '100%',
+                dropdownParent: $('#modal-item-lookup'),
                 ajax: {
                     url: '<?php echo base_url('issuance/get_all_sub_scope'); ?>/' + parentId,
                     data: function(params){
@@ -1440,7 +1442,8 @@
         currentTarget.select2({
             placeholder: { id: '-1', text: 'Select an option' },
             width: '100%',
-            data: newArr
+            data: newArr,
+            dropdownParent: $('#modal-item-lookup'),
         }).on("select2:select", function(e){
             var data = e.params.data;
 
