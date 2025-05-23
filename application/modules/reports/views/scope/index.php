@@ -225,7 +225,7 @@
                 allowClear: true,
                 ajax: {
                     url: '<?php echo base_url('reports/get_all_items'); ?>/' + parentId + '/' + subScopeId,
-                    delay: 250,
+                    delay: 500,
                     processResults: function (data) {
                         return { results: data };
                     }

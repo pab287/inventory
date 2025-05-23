@@ -700,13 +700,15 @@
             $this->db->select('id, CONCAT(sku, " | ", name) as text');
             $this->db->where('status', 1);
 
-            if(isset($get['items']) && $get['items']){
-                $this->db->where_not_in('id', $get['items']);
-            }
-
             if(isset($get['q']) && $get['q']){
+                $this->db->group_start();
                 $this->db->like('sku', $get['q'], 'both');
                 $this->db->or_like('name', $get['q'], 'both');
+                $this->db->group_end();
+            }
+
+            if(isset($get['items']) && $get['items']){
+                $this->db->where_not_in('id', $get['items']);
             }
 
             $this->db->from($this->itemTable);
