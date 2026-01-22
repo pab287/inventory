@@ -796,5 +796,19 @@
             return $result;
         }
 
+        function get_inventory_name() {
+            $name = 'Inventory System';
+
+            $this->db->select('site_description');
+            $this->db->from('core_setup');
+            $query = $this->db->get();
+
+            if ($query->num_rows() > 0) {
+                $row = $query->row();
+                $name = strtoupper($row->site_description);
+            }
+
+            return $name;
+        }
     }
 
