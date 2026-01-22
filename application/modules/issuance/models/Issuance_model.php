@@ -1357,7 +1357,8 @@
                                 $_items = array(
                                     'item' => $value['item'],
                                     'limit' => $value['limit'],
-                                    'item_in_issuance_count' => (int) $this->countItemInIssuance($value['item'], $parentId, $rs->id)
+                                    'item_in_issuance_count' => (int) $this->countItemInIssuance($value['item'], $parentId, $rs->id),
+                                    'sub_scope_id' => $rs->id
                                 );
                                 $_arrData[] = $_items;
                             }
