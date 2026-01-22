@@ -732,7 +732,7 @@
                             array('item' => $rs['item'], 'scope_id' => $parentId, 'sub_scope_id' => $id))
                         ->row();
 
-                    $rs['text'] = $_item->text;
+                    $rs['text'] = $_item->text  ? $_item->text : 'No Item Name';
                     $rs['limit'] = $type ? number_format($rs['limit'], 2) : number_format($rs['limit'], 2,'.','');
                     $rs['issued_qty'] = isset($_issuedItem->total_issued_qty) && $_issuedItem->total_issued_qty ? number_format($_issuedItem->total_issued_qty, 2,'.','') : 0;
                     $arrData[$key] = $rs;
