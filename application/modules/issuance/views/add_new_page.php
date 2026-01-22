@@ -1279,7 +1279,7 @@
                 if (selectedItem == 0) {
                     $.each(data.items, function(index, value){
                         $.each(_tempItems, function(i, v) {
-                            if (v.id == value.item) {
+                            if (v.id == value.item && value.sub_scope_id == data.id) {
                                 v.text = v.name;
                                 v.scopeItemLimit = value.limit;
                                 v.issuanceItemTotal = value.item_in_issuance_count;

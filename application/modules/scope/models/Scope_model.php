@@ -719,28 +719,25 @@
 
         function getItem($arr = array(), $parentId, $id, $type = null){
             $result = array();
-
             $arrData = array();
             if($arr){
-
                 foreach($arr as $key => $rs){
-                    $_item = $this->db->select('id, CONCAT(sku, " | ", name) as text')->get_where($this->itemTable, array('id' => $rs['item']))->row();
-                    $_issuedItem = $this->db
+                    $_item = $this->db->select('id, CONCAT(sku, " | ", name) as text')->get_where($this->itemTable, array('id' => $rs['item']));
+                    if($_item->num_rows() === 1){
+                        $rowItem = $_item->row();
+                        $_issuedItem = $this->db
                         ->select('SUM(qty) as total_issued_qty')
                         ->group_by('id')
                         ->get_where($this->issuanceContentTable, 
                             array('item' => $rs['item'], 'scope_id' => $parentId, 'sub_scope_id' => $id))
                         ->row();
-
-                    $rs['text'] = $_item->text;
-                    $rs['limit'] = $type ? number_format($rs['limit'], 2) : number_format($rs['limit'], 2,'.','');
-                    $rs['issued_qty'] = isset($_issuedItem->total_issued_qty) && $_issuedItem->total_issued_qty ? number_format($_issuedItem->total_issued_qty, 2,'.','') : 0;
-                    $arrData[$key] = $rs;
+                        $rs['text'] = $rowItem->text ? $rowItem->text : 'No Item Name';
+                        $rs['limit'] = $type ? number_format($rs['limit'], 2) : number_format($rs['limit'], 2,'.','');
+                        $rs['issued_qty'] = isset($_issuedItem->total_issued_qty) && $_issuedItem->total_issued_qty ? number_format($_issuedItem->total_issued_qty, 2,'.','') : 0;
+                        $arrData[$key] = $rs;
+                    }
                 }
-
-                foreach ($arrData as $k => $v) {
-                    $result[] = $v;
-                }
+                foreach ($arrData as $k => $v) { $result[] = $v; }
             }
 
             return $result;
