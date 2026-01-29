@@ -11,8 +11,9 @@ class Users extends MY_Controller {
 		$this->core_layout->setPrivilegeName("manage_users");
 	}
 	function index(){
+		$roles = $this->users->getActiveUserRole();
 		$this->load->view('core/templates/header');
-		$this->load->view('core/users/index');
+		$this->load->view('core/users/index', ["roles"=>$roles]);
 		$this->load->view('core/templates/footer');
 	}
 	

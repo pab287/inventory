@@ -1,7 +1,8 @@
 <?php defined('BASEPATH') OR exit('No direct script access allowed');
 class Users_model extends CI_Model{
 	protected $usersTable = "tblusers";
-	protected $employeesTable = "tblemployees";
+	protected $employeesTable = "gccmaster.tblemployees";
+	protected $mUsersTable = "gccmaster.tblusers";
 	protected $rolesTable = "user_role";
 	function __construct(){
 		parent::__construct();
@@ -96,16 +97,20 @@ class Users_model extends CI_Model{
 			$joinTable = array();
 			$joinTable["table"][$this->employeesTable] = "employees";
 			$joinTable["table"][$this->rolesTable] = "roles";
+			$joinTable["table"][$this->mUsersTable] = "musers";
 			$joinTable["fields"][] = "employees.id=users.emp_id";
 			$joinTable["fields"][] = "roles.id=users.role_id";
+			$joinTable["fields"][] = "musers.emp_id=employees.id";
 			$joinTable["field_loc"][] = "";
+			$joinTable["field_loc"][] = "LEFT";
 			$joinTable["field_loc"][] = "LEFT";
 			
 			$usersTable->setJoinTable($joinTable);
 			$usersTable->setWhereInField("users.id");
 			
 			$parameters = array();
-			$parameters["users.is_suspended"] = 0;
+			$parameters["employees.employee_status"] = "Active";
+			$parameters["musers.is_suspended"] = 0;
 			
 			$usersTable->setWhereParameters($parameters);
 			$totalData = $usersTable->dtAllPostsCount();
@@ -115,7 +120,7 @@ class Users_model extends CI_Model{
 			$limit = 0;
 			/*** no pagination infinite scroll ***/
 			
-			if(empty($searchValue)){            
+			if(empty($searchValue)){
 				$posts = $usersTable->dtAllPosts($limit, $start, $order, $dir);
 			}else {
 				$posts = $usersTable->dtSearch($limit, $start, $searchValue, $order, $dir);
@@ -138,14 +143,13 @@ class Users_model extends CI_Model{
 					$data[] = $nestedData;
 				}
 			}
-			$json_data = array(
-                    "draw" => intval($draw),  
-                    "recordsTotal" => intval($totalData),  
-                    "recordsFiltered" => intval($totalFiltered), 
-                    "data"            => $data,   
-                    );
-            
-			return $json_data;
+
+			return array(
+				"draw" => intval($draw),
+				"recordsTotal" => intval($totalData),
+				"recordsFiltered" => intval($totalFiltered),
+				"data" => $data,
+			);
 		}else{
 			return array(
 				"draw"=>1,
@@ -166,4 +170,10 @@ class Users_model extends CI_Model{
 			return false;
 		}
 	}
+
+	function getActiveUserRole(){
+        $this->db->select("id, description as text");
+        $qTemp = $this->db->get_where("user_role", array("status"=>1));
+        return $qTemp->result();
+    }
 }

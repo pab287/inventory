@@ -3,18 +3,11 @@ class Users extends MY_Controller{
     function __construct(){
         parent::__construct();
         $this->authenticate->doRedirect();
-        //$this->authenticate->setModuleAccess("users");
-        //$this->core_layout->setBodyClass("users");
-        //$this->core_layout->setPrivilegeName("manage_users");
-		//$this->load->model("Authentication", "Auth");
         $this->load->model("User_model", "user");
         date_default_timezone_set('Asia/Manila');
-
-        //$this->load->model("ams/Utilities_model", "utilities");
     }
 
-    function index()
-    {
+    function index(){
         $arrData = array();
         $this->core_layout->setPagetitle("Users - Dashboard");
 
@@ -89,9 +82,7 @@ class Users extends MY_Controller{
             ->set_output(json_encode($data));
     }
 
-    public function add_user()
-    {
-
+    public function add_user(){
         $data = array(
             'emp_id' => $this->input->post('emp_id'),
             'email' => $this->input->post('email'),
@@ -234,5 +225,19 @@ class Users extends MY_Controller{
         $data = $this->user->forgetPin($post);
         echo json_encode($data);
             
+    }
+
+    function get_employee_account(){
+        $data = $this->user->getEmployeeAccount();
+        $this->output
+            ->set_content_type('json')
+            ->set_output(json_encode($data));
+    }
+
+    function add_user_account(){
+        $data = $this->user->addUserAccount();
+        $this->output
+            ->set_content_type('json')
+            ->set_output(json_encode($data));
     }
 }
