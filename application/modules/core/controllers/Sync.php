@@ -1,6 +1,6 @@
 <?php  defined('BASEPATH') || exit('No direct script access allowed');
-    protected $mdb;
     class Sync extends MY_Controller {
+        protected $mdb;
         function __construct(){
             parent::__construct();
             $this->mdb = $this->load->database('master', true);
