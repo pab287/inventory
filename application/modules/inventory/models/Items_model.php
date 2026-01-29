@@ -3,6 +3,7 @@
     class Items_model extends CI_Model {
         protected $itemsTable = "items";
         protected $uomTable = "uom";
+        protected $employeesTable = "gccmaster.tblemployees";
         protected $loggedUser;
         protected $loggedUserName;
 
@@ -595,10 +596,18 @@
                 $dtInventoryItems->setTableAlias("items");
 
                 $dtInventoryItems->setParameterFields($columns);
+                $dtInventoryItems->setCustomSelectFields("UCASE(CONCAT(emp.lastname,
+                    CASE WHEN emp.suffix != 'N/A' AND emp.suffix !='NONE' AND emp.suffix !='' AND emp.suffix IS NOT NULL THEN CONCAT(' ', emp.suffix) ELSE ''  END, ', ',
+                    emp.firstname, ' ', CASE WHEN emp.middlename != 'N/A' AND emp.middlename != 'NONE'
+                    AND emp.middlename !='' AND emp.middlename IS NOT NULL THEN CONCAT(SUBSTR(emp.middlename, 1, 1), '.') ELSE '' END)) as archived_by_name");
 
                 $joinTable = array();
                 $joinTable["table"][$this->uomTable] = "uom";
                 $joinTable["fields"][] = "uom.id=items.unit";
+                $joinTable["field_loc"][] = "LEFT";
+
+                $joinTable["table"][$this->employeesTable] = "emp";
+                $joinTable["fields"][] = "emp.id = items.archive_by";
                 $joinTable["field_loc"][] = "LEFT";
 
                 $dtInventoryItems->setJoinTable($joinTable);
@@ -622,14 +631,14 @@
                 $data = array();
                 if (!empty($posts)) {
                     foreach ($posts as $pst) {
-                        $userData = $this->core_layout->getUserData($pst->archive_by);
-                        $displayName = (isset($userData["display_name_1"]) && $userData["display_name_1"]) ? $userData["display_name_1"] : "---";
+                        /*** $userData = $this->core_layout->getUserData($pst->archive_by);
+                        $displayName = (isset($userData["display_name_1"]) && $userData["display_name_1"]) ? $userData["display_name_1"] : "---"; ***/
 
                         $nestedData['id'] = $pst->id;
                         $nestedData['sku'] = $pst->sku;
                         $nestedData['inventory_sku'] = $pst->inventory_sku;
                         $nestedData['name'] = $pst->name;
-                        $nestedData['archived_by'] = $displayName;
+                        $nestedData['archived_by'] = $pst->archived_by_name;
                         $nestedData['archived_date'] = date("F d, Y h:i:s", strtotime($pst->archive_date));
                         /*** $nestedData['remarks'] = "dsf"; ***/
                         $data[] = $nestedData;
@@ -656,22 +665,26 @@
 		function getNewStocks(){
 			$resultarray = array();
 			$data = array();
-			$this->db->select("*");
+            $this->db->select("items.*, UCASE(CONCAT(emp.lastname,
+                CASE WHEN emp.suffix != 'N/A' AND emp.suffix !='NONE' AND emp.suffix !='' AND emp.suffix IS NOT NULL THEN CONCAT(' ', emp.suffix) ELSE ''  END, ', ',
+                emp.firstname, ' ', CASE WHEN emp.middlename != 'N/A' AND emp.middlename != 'NONE'
+                AND emp.middlename !='' AND emp.middlename IS NOT NULL THEN CONCAT(SUBSTR(emp.middlename, 1, 1), '.') ELSE '' END)) as created_by_name");
 			$this->db->from("items");
+            $this->db->join($this->employeesTable." emp", "emp.id = items.created_by", "LEFT");
 			$this->db->where("status","4");
 			$query = $this->db->get();
 			
 			if($query->num_rows() > 0):
 				foreach($query->result_array() as $_query):
-					$userData = $this->core_layout->getUserData($_query["created_by"]);
-                    $displayName = (isset($userData["display_name_1"]) && $userData["display_name_1"]) ? $userData["display_name_1"] : "---";
+					/*** $userData = $this->core_layout->getUserData($_query["created_by"]);
+                    $displayName = (isset($userData["display_name_1"]) && $userData["display_name_1"]) ? $userData["display_name_1"] : "---"; ***/
 
 					$row["id"] = $_query["id"];
 					$row["sku"] = $_query["sku"];
                     $row["inventory_sku"] = $_query["inventory_sku"];
 					$row["name"] = $_query["name"];
 					$row["created_at"] = $_query["created_at"];
-					$row["created_by"] = $displayName;
+					$row["created_by"] = $_query["created_by_name"];
 					$data[] = $row;
 				endforeach;
 			endif;

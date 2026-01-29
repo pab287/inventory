@@ -5,7 +5,8 @@ class Datatable_model extends CI_Model{
 	private $joinTables = array();
 	private $fields = array();
 	private $whereParameters = array();
-	
+	protected $selectedField = null;
+
 	function __construct(){
 		parent::__construct();
 		$this->where_in  = "id";
@@ -94,7 +95,8 @@ class Datatable_model extends CI_Model{
 		
 		if(isset($this->fields) && $this->fields){
 			$selectFields = implode(",", $this->fields);
-			$this->db->select($selectFields);			
+			if($this->selectedField){ $selectFields = $selectFields . ", " . $this->selectedField; }
+			$this->db->select($selectFields);
 		}
 		
 		$this->db->from($this->table);
@@ -128,6 +130,13 @@ class Datatable_model extends CI_Model{
 		if($fields){ $this->fields = $fields; return $this; }
 		else{ return false; }
 	}
+
+	function setCustomSelectFields($selectField = null){
+		if(!$this->table) return false;
+		if($selectField){ $this->selectedField = $selectField; return $this; }
+		else{ return false; }
+	}
+
 	function getParameterFields(){
 		if(!$this->table) return false;
 		
@@ -192,7 +201,8 @@ class Datatable_model extends CI_Model{
 		
 		if(isset($this->fields) && $this->fields){
 			$selectFields = implode(",", $this->fields);
-			$this->db->select($selectFields);			
+			if($this->selectedField){ $selectFields = $selectFields . ", " . $this->selectedField; }
+			$this->db->select($selectFields);
 		}
 		
 		if(isset($this->joinTables) && $this->joinTables){
@@ -223,11 +233,14 @@ class Datatable_model extends CI_Model{
 		if($ids){
 			if(isset($this->fields) && $this->fields){
 				$selectFields = implode(",", $this->fields);
-				$this->db->select($selectFields);			
+				if($this->selectedField){ $selectFields = $selectFields . ", " . $this->selectedField; }
+				$this->db->select($selectFields);
 			}
 			$searchIds = $this->getDtSearchIds($ids);
 			$whereIn = ($searchIds)? $searchIds: array();
-			$this->db->where_in($this->where_in, $whereIn);
+			if(!empty($whereIn)){
+				$this->db->where_in($this->where_in, $whereIn);
+			}
 			
 			if(isset($this->joinTables) && $this->joinTables){
 				foreach($this->joinTables as $joined){

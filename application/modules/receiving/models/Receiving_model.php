@@ -2,6 +2,7 @@
 
     class Receiving_model extends CI_Model {
         protected $receivingTable = "receiving";
+        protected $employeesTable = "gccmaster.tblemployees";
         protected $loggedUser;
         protected $loggedUserName;
         private $db_debug;
@@ -20,7 +21,7 @@
         function getReceivingList() {
             $post = $this->input->post();
             if ($post) {
-                $columns = array("id", "reference_no", "supplier", "invoice_dr_no", "po_no", "received_date", "created_by", "remarks");
+                $columns = array("receiving.id", "receiving.reference_no", "receiving.supplier", "receiving.invoice_dr_no", "receiving.po_no", "receiving.received_date", "receiving.created_by", "receiving.remarks");
                 $dir = $post["order"][0]["dir"];
                 $order = $columns[$post["order"][0]["column"]];
                 $draw = (isset($post['draw']) && $post['draw']) ? $post['draw'] : 0;
@@ -31,6 +32,19 @@
                 $dtInventoryItems->setTable("receiving");
 
                 $dtInventoryItems->setParameterFields($columns);
+                $dtInventoryItems->setCustomSelectFields("UCASE(CONCAT(emp.lastname,
+                    CASE WHEN emp.suffix != 'N/A' AND emp.suffix !='NONE' AND emp.suffix !='' AND emp.suffix IS NOT NULL THEN CONCAT(' ', emp.suffix) ELSE ''  END, ', ',
+                    emp.firstname, ' ', CASE WHEN emp.middlename != 'N/A' AND emp.middlename != 'NONE'
+                    AND emp.middlename !='' AND emp.middlename IS NOT NULL THEN CONCAT(SUBSTR(emp.middlename, 1, 1), '.') ELSE '' END)) as received_by_name");
+
+                $joinTable = array();
+                $joinTable["table"][$this->employeesTable] = "emp";
+                $joinTable["fields"][] = "emp.id = receiving.created_by";
+                $joinTable["field_loc"][] = "LEFT";
+
+                $dtInventoryItems->setJoinTable($joinTable);
+                $dtInventoryItems->setWhereInField("receiving.id");
+
                 $whereParams = array();
                 $whereParams["status"] = 1;
                 $dtInventoryItems->setWhereParameters($whereParams);
@@ -48,8 +62,8 @@
                 $data = array();
                 if (!empty($posts)) {
                     foreach ($posts as $pst) {
-                        $userData = $this->core_layout->getUserData($pst->created_by);
-                        $displayName = (isset($userData["display_name_1"]) && $userData["display_name_1"]) ? $userData["display_name_1"] : "---";
+                        /*** $userData = $this->core_layout->getUserData($pst->created_by);
+                        $displayName = (isset($userData["display_name_1"]) && $userData["display_name_1"]) ? $userData["display_name_1"] : "---"; ***/
 
                         $nestedData['id'] = $pst->id;
                         $nestedData['reference_no'] = $pst->reference_no;
@@ -58,7 +72,7 @@
                         $nestedData['supplier'] = $pst->supplier;
                         $nestedData['received_date'] = $pst->received_date != "0000-00-00 00:00:00" ? date("Y/m/d", strtotime($pst->received_date)) : "--";
                         $nestedData['received_time'] = $pst->received_date != "0000-00-00 00:00:00" ? date("H:i", strtotime($pst->received_date)) : "--";
-                        $nestedData['created_by'] = $displayName;
+                        $nestedData['created_by'] = $pst->received_by_name;
                         $nestedData['remarks'] = $pst->remarks;
                         $data[] = $nestedData;
                     }
@@ -881,7 +895,7 @@
         function getReceivingArchives() {
             $post = $this->input->post();
             if ($post) {
-                $columns = array("id", "reference_no", "supplier", "invoice_dr_no", "received_date", "created_by", "status", "cancelled_by", "cancelled_at", "cancel_remarks");
+                $columns = array("receiving.id", "receiving.reference_no", "receiving.supplier", "receiving.invoice_dr_no", "receiving.received_date", "receiving.created_by", "receiving.status", "receiving.cancelled_by", "receiving.cancelled_at", "receiving.cancel_remarks");
                 $dir = $post["order"][0]["dir"];
                 $order = $columns[$post["order"][0]["column"]];
                 $draw = (isset($post['draw']) && $post['draw']) ? $post['draw'] : 0;
@@ -892,6 +906,19 @@
                 $dtInventoryItems->setTable("receiving");
 
                 $dtInventoryItems->setParameterFields($columns);
+                $dtInventoryItems->setCustomSelectFields("UCASE(CONCAT(emp.lastname,
+                    CASE WHEN emp.suffix != 'N/A' AND emp.suffix !='NONE' AND emp.suffix !='' AND emp.suffix IS NOT NULL THEN CONCAT(' ', emp.suffix) ELSE ''  END, ', ',
+                    emp.firstname, ' ', CASE WHEN emp.middlename != 'N/A' AND emp.middlename != 'NONE'
+                    AND emp.middlename !='' AND emp.middlename IS NOT NULL THEN CONCAT(SUBSTR(emp.middlename, 1, 1), '.') ELSE '' END)) as cancelled_by_name");
+                
+                $joinTable = array();
+                $joinTable["table"][$this->employeesTable] = "emp";
+                $joinTable["fields"][] = "emp.id = receiving.cancelled_by";
+                $joinTable["field_loc"][] = "LEFT";
+
+                $dtInventoryItems->setJoinTable($joinTable);
+                $dtInventoryItems->setWhereInField("receiving.id");
+
                 $whereParams = array();
                 $whereParams["status"] = 0;
                 $dtInventoryItems->setWhereParameters($whereParams);
@@ -909,15 +936,15 @@
                 $data = array();
                 if (!empty($posts)) {
                     foreach ($posts as $pst) {
-                        $userData = $this->core_layout->getUserData($pst->cancelled_by);
-                        $displayName = (isset($userData["display_name_1"]) && $userData["display_name_1"]) ? $userData["display_name_1"] : "---";
+                        /*** $userData = $this->core_layout->getUserData($pst->cancelled_by);
+                        $displayName = (isset($userData["display_name_1"]) && $userData["display_name_1"]) ? $userData["display_name_1"] : "---"; ***/
 
                         $nestedData['id'] = $pst->id;
                         $nestedData['reference_no'] = $pst->reference_no;
                         $nestedData['supplier'] = $pst->supplier;
                         $nestedData['cancelled_date'] = $pst->cancelled_at != "0000-00-00 00:00:00" ? date("m/d/Y", strtotime($pst->cancelled_at)) : "--";
                         $nestedData['cancelled_time'] = $pst->cancelled_at != "0000-00-00 00:00:00" ? date("H:i", strtotime($pst->cancelled_at)) : "--";
-                        $nestedData['cancelled_by'] = $displayName;
+                        $nestedData['cancelled_by'] = $pst->cancelled_by_name;
                         $nestedData['cancel_remarks'] = $pst->cancel_remarks;
                         $nestedData['btn'] = "<button type='button' title='View Transaction' class='btn btn-default m-btn m-btn--hover-accent m-btn--icon m-btn--icon-only m-btn--pill btnViewarchivedContents' data-id='" . $pst->id . "'><i class='la     la-file-text'></i></button>";
                         $data[] = $nestedData;
@@ -1130,7 +1157,7 @@
 		function getReceivingPendingCancellationCollection(){
 			$post = $this->input->post();
             if ($post) {
-                $columns = array("id", "reference_no", "supplier", "invoice_dr_no", "received_date", "created_by", "status", "cancelled_by", "cancelled_at", "cancel_remarks");
+                $columns = array("receiving.id", "receiving.reference_no", "receiving.supplier", "receiving.invoice_dr_no", "receiving.received_date", "receiving.created_by", "receiving.status", "receiving.cancelled_by", "receiving.cancelled_at", "receiving.cancel_remarks");
                 $dir = $post["order"][0]["dir"];
                 $order = $columns[$post["order"][0]["column"]];
                 $draw = (isset($post['draw']) && $post['draw']) ? $post['draw'] : 0;
@@ -1141,6 +1168,19 @@
                 $dtInventoryItems->setTable("receiving");
 
                 $dtInventoryItems->setParameterFields($columns);
+                $dtInventoryItems->setCustomSelectFields("UCASE(CONCAT(emp.lastname,
+                    CASE WHEN emp.suffix != 'N/A' AND emp.suffix !='NONE' AND emp.suffix !='' AND emp.suffix IS NOT NULL THEN CONCAT(' ', emp.suffix) ELSE ''  END, ', ',
+                    emp.firstname, ' ', CASE WHEN emp.middlename != 'N/A' AND emp.middlename != 'NONE'
+                    AND emp.middlename !='' AND emp.middlename IS NOT NULL THEN CONCAT(SUBSTR(emp.middlename, 1, 1), '.') ELSE '' END)) as cancelled_by_name");
+
+                $joinTable = array();
+                $joinTable["table"][$this->employeesTable] = "emp";
+                $joinTable["fields"][] = "emp.id = receiving.cancelled_by";
+                $joinTable["field_loc"][] = "LEFT";
+
+                $dtInventoryItems->setJoinTable($joinTable);
+                $dtInventoryItems->setWhereInField("receiving.id");
+
                 $whereParams = array();
                 $whereParams["status"] = 3;
                 $dtInventoryItems->setWhereParameters($whereParams);
@@ -1158,13 +1198,13 @@
                 $data = array();
                 if (!empty($posts)) {
                     foreach ($posts as $pst) {
-                        $userData = $this->core_layout->getUserData($pst->cancelled_by);
-                        $displayName = (isset($userData["display_name_1"]) && $userData["display_name_1"]) ? $userData["display_name_1"] : "---";
+                        /*** $userData = $this->core_layout->getUserData($pst->cancelled_by);
+                        $displayName = (isset($userData["display_name_1"]) && $userData["display_name_1"]) ? $userData["display_name_1"] : "---"; ***/
 
                         $nestedData['id'] = $pst->id;
                         $nestedData['reference_no'] = $pst->reference_no;
                         $nestedData['cancelled_date'] = $pst->cancelled_at != "0000-00-00 00:00:00" ? date("m/d/Y H:i", strtotime($pst->cancelled_at)) : "--";
-                        $nestedData['cancelled_by'] = $displayName;
+                        $nestedData['cancelled_by'] = $pst->cancelled_by_name;
                         $nestedData['cancel_remarks'] = $pst->cancel_remarks;
                         $nestedData['btn'] = "<button type='button' title='View Transaction' class='btn btn-default m-btn m-btn--hover-accent m-btn--icon m-btn--icon-only m-btn--pill btnEditItem' data-id='" . $pst->id . "'><i class='la la-file-text'></i></button> <button type='button' title='Approve Cancellation' class='btn btn-default m-btn m-btn--hover-success m-btn--icon m-btn--icon-only m-btn--pill btnApproveCancel' data-id='" . $pst->id . "'><i class='fa fa-thumbs-o-up'></i></button> <button type='button' title='Dispprove Cancellation' class='btn btn-default m-btn m-btn--hover-danger m-btn--icon m-btn--icon-only m-btn--pill btnDisapproveCancel' data-id='" . $pst->id . "'><i class='fa fa-thumbs-o-down'></i></button>";
                         $data[] = $nestedData;

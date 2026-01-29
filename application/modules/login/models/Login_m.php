@@ -1,17 +1,19 @@
 <?php defined('BASEPATH') OR exit('No direct script access allowed');
-Class Login_m extends CI_Model{
+class Login_m extends CI_Model{
+	protected $mdb;
 	function __construct(){
 		parent::__construct();
+		$this->mdb = $this->load->database('master', true);
 	}
 	function login($username, $password){ 
-		$this->db->select('tblusers.*,tblemployees.id as emp_id ,tblemployees.firstname,tblemployees.lastname, tblemployees.middlename, tblemployees.suffix, tblemployees.company_id, tblemployees.department_id');
-		$this->db->from('tblusers');
-		$this->db->join('tblemployees','tblemployees.id = tblusers.emp_id');
-		$this->db->where('tblusers.username', $username);
-		$this->db->where('tblusers.password', MD5($password));
-		$this->db->limit(1);
+		$this->mdb->select('tblusers.*,tblemployees.id as emp_id ,tblemployees.firstname,tblemployees.lastname, tblemployees.middlename, tblemployees.suffix, tblemployees.company_id, tblemployees.department_id');
+		$this->mdb->from('tblusers');
+		$this->mdb->join('tblemployees','tblemployees.id = tblusers.emp_id');
+		$this->mdb->where('tblusers.username', $username);
+		$this->mdb->where('tblusers.password', MD5($password));
+		$this->mdb->limit(1);
 
-		$query = $this->db->get();
+		$query = $this->mdb->get();
 		
 		if($query->num_rows() == 1){
 		  return $query->result();

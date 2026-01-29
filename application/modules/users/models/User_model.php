@@ -1,12 +1,11 @@
 <?php defined('BASEPATH') OR exit('No direct script access allowed');
-
-class User_model extends CI_Model
-{
+class User_model extends CI_Model{
     private $timestamp = null;
+    protected $mdb;
 
-    function __construct()
-    {
+    function __construct(){
         parent::__construct();
+        $this->mdb = $this->load->database('master', true);
         $this->load->model("access_control_model", "acl_model");
         $this->load->model("datatable_model", "dt_model");
         //$this->load->model("ams/Utilities_model", "utilities");
@@ -378,6 +377,86 @@ class User_model extends CI_Model
             }
         }else{
             return false;
+        }
+
+        return $resultset;
+    }
+
+    function getEmployeeAccount(){
+        $get = $this->input->get();
+
+        $resultset = array();
+        $tempLimit = 10;
+        $this->db->select("GROUP_CONCAT(emp_id) as employee_id");
+        $this->db->from("tblusers");
+        $userEmps = $this->db->get();
+        if($userEmps->num_rows() == 1 && $userEmps->row()->employee_id != ""){
+            $employeeIds = explode(",", $userEmps->row()->employee_id);
+            if(is_array($employeeIds) && !empty($employeeIds)){
+                $this->mdb->select("tblemployees.id, UCASE(
+                        CONCAT(
+                            firstname, ' ',
+                            CASE
+                                WHEN middlename IS NOT NULL AND middlename != '' THEN CONCAT(' ', substr(middlename,1,1),'.')
+                                ELSE ''
+                            END,
+                            ' ', lastname,
+                            CASE
+                                WHEN suffix IS NOT NULL AND suffix != '' AND suffix != 'N/A' AND suffix != 'NONE' THEN CONCAT(' ', suffix)
+                                ELSE ''
+                            END
+                        )
+                    ) text");
+                $this->mdb->from("tblemployees");
+                $this->mdb->where("employee_status", "active");
+                $this->mdb->where_not_in("tblemployees.id", $employeeIds);
+                if (isset($get['q']) && $get['q']) {
+                    $tempLimit = 20;
+                    $this->mdb->group_start();
+                    $this->mdb->like('firstname', $get['q']);
+                    $this->mdb->or_like('lastname', $get['q']);
+                    $this->mdb->or_like("CONCAT(firstname,' ', substr(middlename,1,1),'. ', lastname)", $get['q']);
+                    $this->mdb->group_end();
+                }
+                $this->db->order_by('firstname', 'asc');
+                $this->mdb->limit($tempLimit);
+                $empSearch = $this->mdb->get();
+                $resultset = $empSearch->result();
+            }
+        }
+
+        return array("results" => $resultset);
+    }
+
+    function addUserAccount(){
+        $resultset = array();
+        $post = $this->input->post();
+        $tUser = $this->db->get_where("tblusers", array("emp_id"=>$post['emp_id']));
+        if($tUser->num_rows() === 0){
+            $this->mdb->select("emp_id, group_id, username, password, added_by, added_date");
+            $mUser = $this->mdb->get_where("tblusers", array("emp_id"=>$post['emp_id']));
+            $lastQ = $this->mdb->last_query();
+            if($mUser->num_rows() === 1){
+                $mRow = $mUser->row();
+                $mRow->email = $mRow->email ?? "no email";
+                $mRow->master_id = $mRow->emp_id;
+                $mRow->role_id = $post["role_id"];
+                $added = $this->db->insert("tblusers", $mRow);
+                if($added && $this->db->affected_rows() > 0){
+                    $resultset['response'] = true;
+                    $resultset["toastr_msg"] = "User account has been added.";
+                }else{
+                    $resultset['response'] = false;
+                    $resultset["toastr_msg"] = "Error, failed to add user account.";
+                }
+            }else{
+                $resultset['response'] = false;
+                $resultset["toastr_msg"] = "Error, user account not found on master database.";
+                $resultset["lastQ"] = $lastQ;
+            }
+        }else{
+            $resultset['response'] = false;
+            $resultset["toastr_msg"] = "Error, user account already exists.";
         }
 
         return $resultset;

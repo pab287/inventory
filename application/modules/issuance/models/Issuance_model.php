@@ -3,6 +3,7 @@
     class Issuance_model extends CI_Model {
         protected $issuanceTable = "issuance";
         protected $itemsTable = "items";
+        protected $employeesTable = "gccmaster.tblemployees";
         protected $loggedUser;
         protected $loggedUserName;
         private $db_debug;
@@ -48,10 +49,18 @@
                 $dtInventoryItems->setTable("issuance");
 
                 $dtInventoryItems->setParameterFields($columns);
+                $dtInventoryItems->setCustomSelectFields("UCASE(CONCAT(emp.lastname,
+                    CASE WHEN emp.suffix != 'N/A' AND emp.suffix !='NONE' AND emp.suffix !='' AND emp.suffix IS NOT NULL THEN CONCAT(' ', emp.suffix) ELSE ''  END, ', ',
+                    emp.firstname, ' ', CASE WHEN emp.middlename != 'N/A' AND emp.middlename != 'NONE'
+                    AND emp.middlename !='' AND emp.middlename IS NOT NULL THEN CONCAT(SUBSTR(emp.middlename, 1, 1), '.') ELSE '' END)) as created_by_name");
 
                 $joinTable = array();
                 $joinTable["table"]["contractors"] = "contractors";
                 $joinTable["fields"][] = "issuance.issued_to = contractors.id";
+                $joinTable["field_loc"][] = "LEFT";
+
+                $joinTable["table"][$this->employeesTable] = "emp";
+                $joinTable["fields"][] = "emp.id = issuance.created_by";
                 $joinTable["field_loc"][] = "LEFT";
 
                 $dtInventoryItems->setJoinTable($joinTable);
@@ -68,12 +77,17 @@
                     //$posts = $dtInventoryItems->dtAllPosts($limit, $start, $order, $dir);
 
                    $this->db->select("issuance.id, issuance.reference_no, issuance.ws_no, contractors.name, issuance.received_by,
-                   issuance.charge_to, issuance.created_by, issuance.created_at, issuance.issued_date, issuance.work_number, contractors.name");
+                   issuance.charge_to, issuance.created_by, issuance.created_at, issuance.issued_date, issuance.work_number, contractors.name,
+                    UCASE(CONCAT(emp.lastname,
+                    CASE WHEN emp.suffix != 'N/A' AND emp.suffix !='NONE' AND emp.suffix !='' AND emp.suffix IS NOT NULL THEN CONCAT(' ', emp.suffix) ELSE ''  END, ', ',
+                    emp.firstname, ' ', CASE WHEN emp.middlename != 'N/A' AND emp.middlename != 'NONE'
+                    AND emp.middlename !='' AND emp.middlename IS NOT NULL THEN CONCAT(SUBSTR(emp.middlename, 1, 1), '.') ELSE '' END)) as created_by_name");
                    $this->db->from("issuance");
                    $this->db->join("contractors","contractors.id = issuance.issued_to", "LEFT");
+                   $this->db->join($this->employeesTable." emp","emp.id = issuance.created_by", "LEFT");
                    $this->db->where("issuance.status",1);
                    $this->db->not_like("issuance.reference_no", 'FIS-');
-                   $this->db->limit($limit, $start);
+                   if($limit !== "-1"){ $this->db->limit($limit, $start); }
                    $this->db->order_by($order, $dir);
                    $qry = $this->db->get();
                    $posts = $qry->result_array();
@@ -86,12 +100,9 @@
                 $data = array();
                 if (!empty($posts)) {
                     foreach ($posts as $pst) {
-                        if (is_object($pst)) {
-                            $pst = (array)$pst;
-                          }
-                        
-                        $userData = $this->core_layout->getUserData($pst["created_by"]);
-                        $displayName = (isset($userData["display_name_1"]) && $userData["display_name_1"]) ? $userData["display_name_1"] : "---";
+                        if (is_object($pst)) { $pst = (array)$pst; }
+                        /*** $userData = $this->core_layout->getUserData($pst["created_by"]);
+                        $displayName = (isset($userData["display_name_1"]) && $userData["display_name_1"]) ? $userData["display_name_1"] : "---"; ***/
 
 						if(strpos($pst["reference_no"],"FIS-") === false):
 							$nestedData['id'] = $pst["id"];
@@ -102,7 +113,7 @@
 							$nestedData['charge_to'] =$pst["charge_to"];
 							$nestedData['issued_date'] = date("m/d/Y", strtotime($pst["issued_date"]));
 							$nestedData['issued_time'] = date("H:i", strtotime($pst["issued_date"]));
-							$nestedData['created_by'] = $displayName;
+							$nestedData['created_by'] = $pst["created_by_name"];
 							$nestedData['work_number'] = $pst["work_number"];
 							$data[] = $nestedData;
 						endif;
@@ -1035,10 +1046,18 @@
                 $dtInventoryItems->setTable("issuance");
 
                 $dtInventoryItems->setParameterFields($columns);
+                $dtInventoryItems->setCustomSelectFields("UCASE(CONCAT(emp.lastname,
+                    CASE WHEN emp.suffix != 'N/A' AND emp.suffix !='NONE' AND emp.suffix !='' AND emp.suffix IS NOT NULL THEN CONCAT(' ', emp.suffix) ELSE ''  END, ', ',
+                    emp.firstname, ' ', CASE WHEN emp.middlename != 'N/A' AND emp.middlename != 'NONE'
+                    AND emp.middlename !='' AND emp.middlename IS NOT NULL THEN CONCAT(SUBSTR(emp.middlename, 1, 1), '.') ELSE '' END)) as cancelled_by_name");
 
                 $joinTable = array();
                 $joinTable["table"]["contractors"] = "contractors";
                 $joinTable["fields"][] = "issuance.issued_to = contractors.id";
+                $joinTable["field_loc"][] = "LEFT";
+
+                $joinTable["table"][$this->employeesTable] = "emp";
+                $joinTable["fields"][] = "emp.id = issuance.cancelled_by";
                 $joinTable["field_loc"][] = "LEFT";
 
                 $dtInventoryItems->setJoinTable($joinTable);
@@ -1061,8 +1080,8 @@
                 $data = array();
                 if (!empty($posts)) {
                     foreach ($posts as $pst) {
-                        $userData = $this->core_layout->getUserData($pst->cancelled_by);
-                        $displayName = (isset($userData["display_name_1"]) && $userData["display_name_1"]) ? $userData["display_name_1"] : "---";
+                        /*** $userData = $this->core_layout->getUserData($pst->cancelled_by);
+                        $displayName = (isset($userData["display_name_1"]) && $userData["display_name_1"]) ? $userData["display_name_1"] : "---"; ***/
 
                         $nestedData['id'] = $pst->id;
                         $nestedData['reference_no'] = $pst->reference_no;
@@ -1070,7 +1089,7 @@
                         $nestedData['name'] = $pst->name;
                         $nestedData['cancelled_date'] = date("m/d/Y", strtotime($pst->cancelled_at));
                         $nestedData['cancelled_time'] = date("H:i", strtotime($pst->cancelled_at));
-                        $nestedData['cancelled_by'] = $displayName;
+                        $nestedData['cancelled_by'] = $pst->cancelled_by_name;
                         $nestedData['cancel_remarks'] = $pst->cancel_remarks;
                         $nestedData['btn'] = "<button type='button' class='btn btn-default m-btn m-btn--hover-accent m-btn--icon m-btn--icon-only m-btn--pill btnViewarchivedContents' data-id='" . $pst->id . "'><i class='la  la-file-text'></i></button>";
                         $data[] = $nestedData;
@@ -1233,10 +1252,18 @@
                 $dtInventoryItems->setTable("issuance");
 
                 $dtInventoryItems->setParameterFields($columns);
+                $dtInventoryItems->setCustomSelectFields("UCASE(CONCAT(emp.lastname,
+                    CASE WHEN emp.suffix != 'N/A' AND emp.suffix !='NONE' AND emp.suffix !='' AND emp.suffix IS NOT NULL THEN CONCAT(' ', emp.suffix) ELSE ''  END, ', ',
+                    emp.firstname, ' ', CASE WHEN emp.middlename != 'N/A' AND emp.middlename != 'NONE'
+                    AND emp.middlename !='' AND emp.middlename IS NOT NULL THEN CONCAT(SUBSTR(emp.middlename, 1, 1), '.') ELSE '' END)) as cancelled_by_name");
 
                 $joinTable = array();
                 $joinTable["table"]["contractors"] = "contractors";
                 $joinTable["fields"][] = "issuance.issued_to = contractors.id";
+                $joinTable["field_loc"][] = "LEFT";
+                
+                $joinTable["table"][$this->employeesTable] = "emp";
+                $joinTable["fields"][] = "emp.id = issuance.cancelled_by";
                 $joinTable["field_loc"][] = "LEFT";
 
                 $dtInventoryItems->setJoinTable($joinTable);
@@ -1259,14 +1286,14 @@
                 $data = array();
                 if (!empty($posts)) {
                     foreach ($posts as $pst) {
-                        $userData = $this->core_layout->getUserData($pst->cancelled_by);
-                        $displayName = (isset($userData["display_name_1"]) && $userData["display_name_1"]) ? $userData["display_name_1"] : "---";
+                        /*** $userData = $this->core_layout->getUserData($pst->cancelled_by);
+                        $displayName = (isset($userData["display_name_1"]) && $userData["display_name_1"]) ? $userData["display_name_1"] : "---"; ***/
 
                         $nestedData['id'] = $pst->id;
                         $nestedData['reference_no'] = $pst->reference_no;
                         $nestedData['cancelled_date'] = date("m/d/Y", strtotime($pst->cancelled_at));
                         $nestedData['cancelled_time'] = date("H:i", strtotime($pst->cancelled_at));
-                        $nestedData['cancelled_by'] = $displayName;
+                        $nestedData['cancelled_by'] = $pst->cancelled_by_name;
                         $nestedData['cancel_remarks'] = $pst->cancel_remarks;
                         $nestedData['btn'] = "<button type='button' class='btn btn-default m-btn m-btn--hover-accent m-btn--icon m-btn--icon-only m-btn--pill btnViewarchivedContents' data-id='" . $pst->id . "'><i class='la  la-file-text'></i></button> <button type='button' title='Approve Cancellation' class='btn btn-default m-btn m-btn--hover-success m-btn--icon m-btn--icon-only m-btn--pill btnApproveCancel' data-id='" . $pst->id . "'><i class='fa fa-thumbs-o-up'></i></button> <button type='button' title='Dispprove Cancellation' class='btn btn-default m-btn m-btn--hover-danger m-btn--icon m-btn--icon-only m-btn--pill btnDisapproveCancel' data-id='" . $pst->id . "'><i class='fa fa-thumbs-o-down'></i></button>";
                         $data[] = $nestedData;
