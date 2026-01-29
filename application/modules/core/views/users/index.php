@@ -456,6 +456,39 @@ $('#generalSearch').donetyping(function (callback) {
     _dtUsers.ajax.reload(null, false);
 });
 
+$(document).on("click", "#newUser", function(){
+	modalUser.modal("show");
+});
+
+$.validate({
+	form: '#form_add_user',
+	lang: 'en',
+	scrollToTopOnError: false,
+	scrollToTopOnSuccess: false,
+	focusInvalid: false,
+	onSuccess: function (form) {
+		const currentForm = $(form);
+		$.ajax({
+			url: base_url + "users/add_user_account",
+			type: "POST",
+			data: currentForm.serialize(),
+			dataType: "JSON",
+			success: function (json) {
+				if(json.response){
+					/*** reset form ***/
+					currentForm.find("select").val("").trigger("change")
+					/*** reset form ***/
+					modalUser.modal("hide");
+					toastr.success(json.toastr_msg, "Add User Account", 5000);
+				}else{
+					toastr.error(json.toastr_msg, "Add User Account", 5000);
+				}
+				_dtUsers.ajax.reload(null, false);
+			}
+		});
+		return false;
+	}
+});
 
 
 const updateMasterRecord = () => {
