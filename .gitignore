@@ -5,6 +5,7 @@ uploads/*
 
 application/config/config.php
 application/config/database.php
+application/sessions/*
 
 sql
 sql/*
