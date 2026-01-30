@@ -238,6 +238,14 @@
                         <div class="row">
                             <div class="col-md-12">
                                 <div class="form-group pt-2">
+                                    <label class="form-control-label">Project Tag </label>
+                                    <select id="project" class="form-control" data-validation="required"></select>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="row">
+                            <div class="col-md-12">
+                                <div class="form-group pt-2">
                                     <label class="form-control-label">Scope of Work </label>
                                     <select name="scope_id" id="scope" class="form-control" data-validation="required"></select>
                                 </div>
@@ -1166,7 +1174,6 @@
             }
         });
 
-    //here
     jQuery(document).on('click', '.openAddModal', function(){
         $("#form-item-new").trigger('reset');
         let _temp = [];
@@ -1199,6 +1206,8 @@
             if(typeof select2Init !== "undefined"){ currentTarget.select2('destroy'); }
             if(select2Destroy){ currentTarget.empty(); currentTarget.off('select2:select'); }
 
+            var project = $('#project').val() || 0;
+
             if(typeof formData.scope_id != 'undefined' && formData.scope_id){
                 const select2Option = new Option(formData.scope_text, formData.scope_id, false, true);
                 currentTarget.html(select2Option);
@@ -1210,6 +1219,15 @@
                 dropdownParent: $('#modal-item-lookup'),
                 ajax: {
                     url: '<?php echo base_url('issuance/get_all_scope'); ?>',
+                    data: function(params){
+                        var query = {
+                            project: project,
+                            item: selectedItem,
+                            q: params.term
+                        }
+
+                        return query;
+                    },
                     delay: 250,
                     processResults: function (data) {
                         return { results: data };
@@ -1536,8 +1554,11 @@
 
             $("#item-collection").attr('disabled', true);
 
+            select2Project('#project', true);
             select2Scope('#scope', true);
             select2SubScope('#sub-scope', true);
+
+            $("#scope").attr('disabled', true);
             $("#sub-scope").attr('disabled', true);
             select2Item('#item-collection', true);
         }else{
@@ -1564,5 +1585,42 @@
         $("form#form-item-new input[name=sku]").val('');
         $("form#form-item-new input[name=unit]").val('');
         $("form#form-item-new input[name=current_qty]").val('');
+    }
+
+    function select2Project(targetElement, select2Destroy = false, formData = {}){
+        const currentTarget = $(targetElement);
+        const select2Init = currentTarget.data('select2');
+
+        if(typeof currentTarget !== "undefined" && currentTarget.length == 1){
+            if(typeof select2Init !== "undefined"){ currentTarget.select2('destroy'); }
+            if(select2Destroy){ currentTarget.empty(); currentTarget.off('select2:select'); }
+
+            if(typeof formData.scope_id != 'undefined' && formData.scope_id){
+                const select2Option = new Option(formData.scope_text, formData.scope_id, false, true);
+                currentTarget.html(select2Option);
+            }
+
+            currentTarget.select2({
+                placeholder: { id: '-1', text: 'Select an option' },
+                width: '100%',
+                ajax: {
+                    url: '<?php echo base_url('issuance/get_all_project'); ?>',
+                    delay: 250,
+                    processResults: function (data) {
+                        return { results: data };
+                    }
+                }
+            }).on("select2:select", function(e){
+                const data = e.params.data;
+
+                var self = $(e.target);
+                self.validate();
+
+                $("#scope").attr('disabled', false);
+                select2Scope('#scope', true);
+            });
+
+            if(select2Destroy == false){ currentTarget.val("").trigger("change"); }
+        }
     }
 </script>

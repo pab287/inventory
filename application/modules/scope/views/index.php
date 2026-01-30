@@ -45,6 +45,22 @@
             max-width: 1563px;
         }
     }
+
+    /* Keep text visible but dimmed */
+    #modal-sub-scope_of_work-new .modal-content.dimmed > * {
+        position: relative;
+        z-index: 11;
+    }
+    #modal-sub-scope_of_work-new .modal-content.dimmed {
+        filter: blur(2px) brightness(0.7);
+    }
+
+    label.required:after {
+        content: "*";
+        padding-left: 4px;
+        color: red;
+        font-weight: bolder;
+    }
 </style>
 
 <div class="m-content">
@@ -60,7 +76,7 @@
 						</div>
 					</div>
 					<div class="m-portlet__head-tools" style="position: relative"> 
-                        <button type="button" id="notification-approval" class="btn btn-default m-btn m-btn--hover-accent m-btn--icon m-btn--icon-only m-btn--pill btnApproving_authority btnApprove" title="Limit for Approval">
+                        <button type="button" id="notification-approval" class="btn btn-default m-btn m-btn--hover-accent m-btn--icon m-btn--icon-only m-btn--pill btnApproving_authority btnApprove d-none" title="Limit for Approval">
                             <i class="la flaticon-bell"></i>
                         </button>
 
@@ -88,6 +104,7 @@
                                     <thead>
                                         <th>Code</th>
                                         <th>Description</th>
+                                        <th>Scope of Works</th>
                                         <th>Status</th>
                                         <th>Action</th>
                                     </thead>
@@ -103,7 +120,7 @@
                                         <th>Code</th>
                                         <th>Description</th>
                                         <th>Sub Scope Count <i class="fa fa-question-circle" title="Number of Sub Scope tagged to the parent scope"></i></th>
-                                        <th>Project Tags</th>
+                                        <th>Project Tag</th>
                                         <th>Status</th>
                                         <th>Action</th>
                                     </thead>
@@ -144,16 +161,16 @@
 				</div>
 				<div class="modal-body">
 					<div class="form-group">
-						<label class="form-control-label">Code</label>
+						<label class="form-control-label required">Code</label>
 						<input type="text" name="code" class="form-control" data-validation="required" >
 					</div>
 					<div class="form-group">
-						<label class="form-control-label">Description</label>
+						<label class="form-control-label required">Description</label>
                         <textarea name="description" rows="5" class="form-control" data-validation="required"></textarea>
 					</div>
                     <div class="form-group">
                         <label class="form-control-label">Projects</label>
-                        <select name="project[]" class="form-control" id="project-tags" multiple></select>
+                        <select name="project" class="form-control" id="project-tags"></select>
                     </div>
 				</div>
 				<div class="modal-footer">
@@ -175,17 +192,17 @@
 				</div>
 				<div class="modal-body">
 					<div class="form-group">
-						<label class="form-control-label">Code</label>
+						<label class="form-control-label required">Code</label>
 						<input type="text" id="edit-code" name="code" class="form-control" data-validation="required">
 					</div>
 					<div class="form-group">
-						<label class="form-control-label">Description</label>
+						<label class="form-control-label required">Description</label>
                         <textarea name="description"  id="edit-description" rows="5" class="form-control" data-validation="required"></textarea>
 					</div>
 
                     <div class="form-group">
                         <label class="form-control-label">Projects</label>
-                        <select name="project[]" class="form-control" id="edit-project-tags" multiple></select>
+                        <select name="project" class="form-control" id="edit-project-tags"></select>
                     </div>
 
                     <div class="form-group">
@@ -224,31 +241,55 @@
                     <div class="row">
                         <div class="col-md-6">
                             <div class="form-group">
-                                <label class="form-control-label">Code</label>
+                                <label class="form-control-label required">Code</label>
                                 <input type="text" name="code" class="form-control" data-validation="required" >
                             </div>
                         </div>
                     </div>
 					<div class="form-group">
-						<label class="form-control-label">Description</label>
+						<label class="form-control-label required">Description</label>
                         <textarea name="description" rows="5" class="form-control" data-validation="required"></textarea>
 					</div>
-                    <div class="form-group mt-5">
-                        <label class="form-control-label">Scope of Work</label>
+                    <div class="form-group mt-4">
+                        <label class="form-control-label required">Scope of Work</label>
                         <select name="scope" id="scope" class="form-control" data-validation="required"></select>
                     </div>
 
+                    <div class="form-group mt-5">
+                        <div class="row justify-content-end align-items-center">
+                            <div class="col-md-8">
+                                <label class="form-control-label m-0"><strong style="color: red">Note:</strong> Mass uploading items will remove all previously added items in this sub scope of work.</label>
+                            </div>
+                            <div class="col-md-4 text-right">
+                                <button type="button" class="btn btn-info btn-sm btnNew" onclick="downloadTemplate()" title="Download Template">
+                                    <i class="fa fa-download"></i>
+                                </button>
+                                <span class="m-portlet__nav-link btn btn-success m-btn m-btn--pill m-btn--air fileinput-button btnUpload">
+                                    <i class="fa fa-plus"></i> <span>Mass Upload Items</span> 
+                                    <input id="import_csv" type="file" accept=".csv">
+                                </span>
+                            </div>
+                        </div>
+                        <div class="row">
+                            <div class="col-md-12">
+                                <div id="progress" class="progress" style="display: none; margin: 2% 0%;">
+                                    <div class="progress-bar progress-bar-success"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
                     <div id="myRepeatingFields" class="fvrduplicate">
-                        <div class="row entry align-items-center">
+                        <div class="row entry align-items-start">
                             <div class="col-xs-12 col-md-8">
                                 <div class="form-group">
-                                    <label>Item</label>
+                                    <label class="form-control-label required">Item</label>
                                     <select id="item-1" name="item_field[]" class="form-control" data-validation="required"></select>
                                 </div>
                             </div>
                             <div class="col-xs-12 col-md-3">
                                 <div class="form-group">
-                                    <label>Limit</label>
+                                    <label class="form-control-label required">Limit</label>
                                     <input class="form-control" name="limit_field[]" type="number" step="any" style="height: 35px;" data-validation="required">
                                 </div>
                             </div>
@@ -284,17 +325,17 @@
                     <div class="row">
                         <div class="col-md-6">
                             <div class="form-group">
-                                <label class="form-control-label">Code</label>
+                                <label class="form-control-label required">Code</label>
                                 <input type="text" name="code" class="form-control" data-validation="required" :value="row.code">
                             </div>
                         </div>
                     </div>
 					<div class="form-group">
-						<label class="form-control-label">Description</label>
+						<label class="form-control-label required">Description</label>
                         <textarea name="description" rows="5" class="form-control" data-validation="required" :value="row.description"></textarea>
 					</div>
                     <div class="form-group mt-5">
-                        <label class="form-control-label">Scope of Work</label>
+                        <label class="form-control-label required">Scope of Work</label>
                         <select name="scope" id="scope-edit" class="form-control" data-validation="required"></select>
                     </div>
 
@@ -304,13 +345,13 @@
                                 <div class="row entry align-items-center">
                                     <div class="col-xs-12 col-md-8">
                                         <div class="form-group">
-                                            <label>Item</label>
+                                            <label class="form-control-label required">Item</label>
                                             <select :id="'item-edit-' + (index + 1)" class="form-control" data-validation="required" disabled></select>
                                         </div>
                                     </div>
                                     <div class="col-xs-12 col-md-3">
                                         <div class="form-group">
-                                            <label>Limit</label>
+                                            <label class="form-control-label required">Limit</label>
                                             <input class="form-control" name="limit_field[]" type="number" style="height: 35px;" data-validation="required" step="any" :value="item.limit" @blur="checkLimit($event, item, index)">
                                         </div>
                                     </div>
@@ -464,11 +505,11 @@
                 </div>
                 <div class="modal-body">
                     <div class="form-group">
-						<label class="form-control-label">Code</label>
+						<label class="form-control-label required">Code</label>
 						<input type="text" name="code" class="form-control" data-validation="required" >
 					</div>
                     <div class="form-group">
-						<label class="form-control-label">Description</label>
+						<label class="form-control-label required">Description</label>
                         <textarea name="description" rows="5" class="form-control" data-validation="required"></textarea>
 					</div>
                 </div>
@@ -491,11 +532,11 @@
 				</div>
 				<div class="modal-body">
 					<div class="form-group">
-						<label class="form-control-label">Code</label>
+						<label class="form-control-label required">Code</label>
 						<input type="text" id="edit-code" name="code" class="form-control" data-validation="required">
 					</div>
 					<div class="form-group">
-						<label class="form-control-label">Description</label>
+						<label class="form-control-label required">Description</label>
                         <textarea name="description"  id="edit-description" rows="5" class="form-control" data-validation="required"></textarea>
 					</div>
 
@@ -522,6 +563,46 @@
 			</form>
 		</div>
 	</div>
+</div>
+
+<div class="modal fade" id="modal-uploaded_items" tabindex="-1" data-bs-backdrop="static" data-bs-keyboard="false">
+    <div class="modal-dialog modal-lg modal-dialog-centered" role="document">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Sub Scope of Work Items</h5>
+            </div>
+            <div class="modal-body">
+                <div class="m_datatable m-datatable m-datatable--default m-datatable--loaded m-datatable--scroll">
+                    <table id="table-uploaded_items" class="table table-striped table-bordered" width="100%">
+                        <thead>
+                            <th>Item</th>
+                            <th>Description</th>
+                            <th>Limit</th>
+                            <th>Remarks</th>
+                        </thead>
+                    </table>
+                </div>
+            </div>
+            <div class="modal-footer">
+				<button type="button" id="saveUploaded" class="btn btn-primary btn-submit btnSave">Add</button>
+                <button class="btn btn-danger" data-dismiss="modal">Cancel</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="scopeModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="scopeModalTitle">Scope of Work</h5>
+                <button type="button" class="close" data-dismiss="modal">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div id="scopeModalContent"></div>
+            </div>
+        </div>
+    </div>
 </div>
 
 <script>
@@ -616,6 +697,10 @@
                 _actionButton += " <button type='button' class='btn btn-default m-btn m-btn--hover-accent m-btn--icon m-btn--icon-only m-btn--pill btnEdit btnEditItem' data-id='"+$id+"'><i class='la la-edit'></i></button>";				
             }
 
+            if(typeof _currentActions !== "undefined" && jQuery.inArray("archive", _currentActions) !== -1){
+                _actionButton += " <button type='button' class='btn btn-default m-btn m-btn--hover-danger m-btn--icon m-btn--icon-only m-btn--pill btnArchive btnArchiveItem' data-id='"+$id+"' data-type='2'><i class='la la-trash'></i></button>";
+            }
+
             return _actionButton;
         }else{ return false; }
     }
@@ -642,6 +727,8 @@
                         toastr.success(data.msg, "Notice", 5000);
                         $("#modal-scope_of_work-new").modal("hide");
                         table.ajax.reload();
+
+                        $("#form-scope-new").trigger("reset");
                     }else{
                         toastr.error(data.msg, "Notice", 5000);
                     }
@@ -869,6 +956,10 @@
         if($id){
             var _actionButton ="";
             _actionButton += " <button type='button' class='btn btn-default m-btn m-btn--hover-warning m-btn--icon m-btn--icon-only m-btn--pill btnEdit btnEditItemSub mr-1' data-id='"+$id+"'><i class='la la-edit'></i></button>";
+
+            if (typeof _currentActions !== "undefined" && jQuery.inArray("archive", _currentActions) !== -1){
+                _actionButton += " <button type='button' class='btn btn-default m-btn m-btn--hover-danger m-btn--icon m-btn--icon-only m-btn--pill btnArchive btnArchiveSubItem' data-id='"+$id+"' data-type='1'><i class='la la-trash'></i></button>";
+            }
             
             return _actionButton;
         }else{ return false; }
@@ -877,8 +968,17 @@
     function addScope(){
         $('#modal-sub-scope_of_work-new').modal();
 
+        $("#form-scope-new-sub").trigger("reset");
         select2Scope('#scope', true);
         select2Items('#item-1', true);
+
+        vmDataUpload.uploaded_items = {};
+        vmDataUpload.count = 0;
+
+        $('.fvrduplicate .entry:first').find('.btnNew')
+        .addClass('btn-add').removeClass('btn-remove')
+        .addClass('btn-success').removeClass('btn-danger')
+        .html('<i class="fa fa-plus" aria-hidden="true"></i>');
     }
 
     function select2Scope(targetElement , select2Destroy = false, formData = {}){
@@ -920,15 +1020,18 @@
                 type: "POST",
                 data: $("#form-scope-new-sub").serialize(),
                 beforeSend: function(){
-                    $(".btn-submit").addClass("m-btn--custom m-loader m-loader--light m-loader--right");
+                    $("#modal-sub-scope_of_work-new .btn-submit").addClass("m-btn--custom m-loader m-loader--light m-loader--right");
                 },
                 success: function(data){
                     if(data.state){
                         toastr.success(data.msg, "Notice", 5000);
+
+                        $("#form-scope-new-sub").trigger("reset");
+
                     }else{
                         toastr.error(data.msg, "Notice", 5000);
                     }
-                    $(".btn-submit").removeClass("m-btn--custom m-loader m-loader--light m-loader--right");
+                    $("#modal-sub-scope_of_work-new .btn-submit").removeClass("m-btn--custom m-loader m-loader--light m-loader--right");
                     $("#modal-sub-scope_of_work-new").modal("hide");
                     sub_table.ajax.reload();
 
@@ -959,6 +1062,8 @@
                     select2Scope('#scope-edit', true, json.data);
                     selectedItemsEdit = [];
 
+                    $(".fvrduplicateEdit .entry:last").find('.btn-add-edit').css("display", "block");
+
                     if(vmData.limit_count > 0){
                         $.each(json.data.item_limit_meta, function(index, value){
                             selectedItemsEdit.push(value.item);
@@ -978,51 +1083,6 @@
                         onSuccess : function(form) {
                             let has_deducted = false;
                             editSub(form, selectedItemsEdit, vmData.reasons, json);
-
-                            // if (!vmData.isEmpty(vmData.deducted_items)) {
-                            //     has_deducted = true;
-                            //     var html = ``;
-
-                            //     html += '<h5 style="text-align: left; ">ITEM(s)</h5>';
-                            //     html += '<ul style="text-align: left; list-style: none; padding: 0 0 5px">';
-                            //     $.each(vmData.deducted_items, function(index, value){
-                            //         html += '<li style="margin-bottom: 10px">';
-                            //             html += `<p class="m-0">${ value.text.toUpperCase() }</p>`;
-                            //             html += `<p class="mb-0 mt-0 ml-2"><small><strong>Original Value:</strong> ${value.limit}</small> - <small><strong>Deducted Value:</strong> ${value.new_value}</small></p>`;
-                            //         html += '</li>';
-                            //     });
-                            //     html += '</ul>';
-                                
-                            //     swal.fire({
-                            //         title: "<h5>Found some item(s) with a deducted limit value. Still want to continue?</h5>",
-                            //         html: html,
-                            //         icon: "warning",
-                            //         showCancelButton: true,
-                            //         confirmButtonText: "Continue",
-                            //         confirmButtonColor: "#3085d6",
-                            //         cancelButtonColor: "#d33",
-                            //         allowOutsideClick: false,
-                            //         input: "textarea",
-                            //         inputLabel: "REASON FOR DEDUCTING THE LIMIT VALUE",
-                            //     }).then((result) => {
-                            //         if (result.isConfirmed) {
-                            //             if (result.value) {
-                            //                 reason = result.value;
-                            //                 editSub(form, selectedItemsEdit, reason, json);
-                            //             } else {
-                            //                 Swal.fire({
-                            //                     'title': 'Reason is required.',
-                            //                     'text': 'Updated item limit will not be saved for approval.',
-                            //                     'icon': 'warning'
-                            //                 })
-                            //             }
-                            //         }
-                            //     })
-                            // }
-
-                            // if (!has_deducted) {
-                            //     editSub(form, selectedItemsEdit, vmData.reason, json);
-                            // }
                             return false;
                         },
                     });
@@ -1135,13 +1195,18 @@
         }
     });
 
-    function select2Items(targetElement, select2Destroy = false, formData = {}){
+    function select2Items(targetElement, select2Destroy = false, formData = {}, uploadedItems = {}){
         const currentTarget = $(targetElement);
         const select2Init = currentTarget.data('select2');
 
         if(typeof currentTarget !== "undefined" && currentTarget.length == 1){
             if(typeof select2Init !== "undefined"){ currentTarget.select2('destroy'); }
             if(select2Destroy){ currentTarget.empty();  currentTarget.off('select2:select'); }
+
+            if(typeof uploadedItems.id != 'undefined' && uploadedItems.id){
+                const option = new Option(uploadedItems.stock_code + ' | ' + uploadedItems.description, uploadedItems.id, true, true);
+                currentTarget.html(option);
+            }
 
             currentTarget.select2({
                 placeholder: { id: '-1', text: 'Select an option' },
@@ -1219,19 +1284,25 @@
     var count = 1;
     $(document).on('click', '.btn-add', function(e) {
         e.preventDefault();
-        count = count + 1;
 
         var controlForm = $('.fvrduplicate:first'),
-            currentEntry = $(this).parents('.entry:first'),
+            currentEntry = $(this).closest('.entry'),
             newEntry = $(currentEntry.clone()).appendTo(controlForm);
         
         if(newEntry.find('.select2.select2-container').length > 0){
             newEntry.find('.select2.select2-container').remove();
         }
 
+        var maxId = 0;
+        controlForm.find('.entry select[id^="item-"]').each(function() {
+            var num = parseInt(this.id.replace('item-', ''), 10);
+            if(num > maxId) maxId = num;
+        });
+        var nextId = maxId + 1;
+
         newEntry.find('input').val('');
-        newEntry.find('select').removeAttr('id').attr('id', 'item-' + count);
-        select2Items('#item-' + count, true, selectedItems);
+        newEntry.find('select').attr('id', 'item-' + nextId);
+        select2Items('#item-' + nextId, true, selectedItems);
 
         controlForm.find('.entry:not(:last) .btn-add')
             .removeClass('btn-add').addClass('btn-remove')
@@ -1240,11 +1311,11 @@
     }).on('click', '.btn-remove', function(e) {
         e.preventDefault();
 
-        var toRemove = $(this).parents('.entry:first').find('select').val();
+        var toRemove = $(this).closest('.entry').find('select').val();
         var index = getIndex(selectedItems, toRemove);
         selectedItems.splice(index, 1);
 
-        $(this).parents('.entry:first').remove();
+        $(this).closest('.entry').remove();
         return false;
     });
 
@@ -1257,8 +1328,6 @@
             }, checkLimit(e, arr, arrIndex){
                 var instance = this;
                 var val = e.target.value;
-
-                console.log(arr);
 
                 if (parseFloat(val) < parseFloat(arr.limit)) {
                     var total_remaining = parseFloat(arr.limit) - parseFloat(arr.issued_qty);
@@ -1283,7 +1352,13 @@
                             showCancelButton: true,
                             confirmButtonText: 'Save',
                             showLoaderOnConfirm: true,
-                            allowOutsideClick: false
+                            allowOutsideClick: false,
+                            focusConfirm: false, 
+                            target: '#modal-sub-scope_of_work-edit .modal-content',
+                            didOpen: () => {
+                                const ta = Swal.getInput();
+                                if (ta) ta.focus();
+                            }  
                         }).then((result) => {
                             if (result.isConfirmed) {
                                 if (result.value) {
@@ -1321,7 +1396,13 @@
                         showCancelButton: true,
                         confirmButtonText: 'Save',
                         showLoaderOnConfirm: true,
-                        allowOutsideClick: false
+                        allowOutsideClick: false,
+                        focusConfirm: false,
+                        target: '#modal-sub-scope_of_work-edit .modal-content',
+                        didOpen: () => {
+                            const ta = Swal.getInput();
+                            if (ta) ta.focus();
+                        }
                     }).then((result) => {
                         if (result.isConfirmed) {
                             if (result.value) {
@@ -1348,49 +1429,6 @@
                         }
                     });
                 }
-
-                // if (typeof _currentActions !== "undefined" && jQuery.inArray("approving_authority", _currentActions) == -1) {
-                //     if (parseFloat(val) < parseFloat(arr.limit)) {
-                //         var total_remaining = parseFloat(arr.limit) - parseFloat(arr.issued_qty);
-
-                //         if (parseFloat(val) > parseFloat(total_remaining) && parseFloat(arr.issued_qty) > 0) {
-
-                //             swal.fire({
-                //                 title: 'Cannot exceed total remaining quantity.',
-                //                 text: 'Remaining quantity: ' + total_remaining,
-                //                 icon: 'warning',
-                //                 showConfirmButton: true,
-                //             });
-                            
-                //             $(e.target).val(arr.limit);
-                //         } else {
-                //             if (!instance.hasDuplicate(instance.deducted_items, arr.item)){
-                //                 arr.new_value = val;
-                //                 instance.deducted_items.push(arr);
-                //             } else {
-                //                 var index = instance.getIndex(instance.deducted_items, arr.item);
-                                
-                //                 arr.new_value = val;
-                //                 instance.deducted_items[index] = arr;
-                //             }
-                //         }
-                //     }
-                // } else {
-                //     if (parseFloat(val) < parseFloat(arr.limit)) {
-                //         var total_remaining = parseFloat(arr.limit) - parseFloat(arr.issued_qty);
-
-                //         if (parseFloat(val) > parseFloat(total_remaining) && parseFloat(arr.issued_qty) > 0) {
-                //             swal.fire({
-                //                 title: 'Cannot exceed total remaining quantity.',
-                //                 text: 'Remaining quantity: ' + total_remaining,
-                //                 icon: 'warning',
-                //                 showConfirmButton: true,
-                //             });
-                            
-                //             $(e.target).val(arr.limit);
-                //         }
-                //     }
-                // }
             }, hasDuplicate(arr, val){
                 for (const obj of arr) {
                     if (parseInt(obj.item) == parseInt(val)) {
@@ -1456,7 +1494,7 @@
 
     function getIndex(arr, val){
         var index; 
-  
+
         arr.findIndex(function (entry, i) { 
             if (entry == val) { 
                 index = i; 
@@ -1493,8 +1531,16 @@
             { data: 'sub_scope', visible: false },
             { data: 'created_at', visible: false },
             { data: 'item', width: '40%' },
-            { data: 'limit', width: '13%' },
-            { data: 'original_value', width: '13%' },
+            { data: 'limit', width: '13%',
+                render: function (data, type, row, meta) {
+                    return row.is_archived == 1 ? '---' : data;
+                }
+            },
+            { data: 'original_value', width: '13%',
+                render: function (data, type, row, meta) {
+                    return row.is_archived == 1 ? '---' : data;
+                }
+            },
             { data: 'reason', width: '10%',
                 render: function (data) {
                     return data ?? ' --- ';
@@ -1502,7 +1548,7 @@
             },
             { data: 'status', width: '10%', 
                 render: function (data) {
-                   return tableStatus(data);
+                    return tableStatus(data);
                 }
             },
             { data: 'firstname', width: '18%',
@@ -1518,7 +1564,7 @@
             { data: null, width: '5%',
                 render: function(data, type, row, meta) {
                     var html = ``;
-                    var item = JSON.stringify(Object.assign({}, {'item': row.item, 'item_id': row.item_id, 'sub_id': row.sub_id }));
+                    var item = JSON.stringify(Object.assign({}, {'item': row.item, 'item_id': row.item_id, 'sub_id': row.sub_id, is_archived: row.is_archived, type: row.type }));
 
                     html += `<button type="button" id="approve" class="btn btn-default m-btn m-btn--hover-success m-btn--icon m-btn--icon-only m-btn--pill btnApproving_authority mr-1" data-id="${row.id}" data-item='${item}'><i class="fa fa-thumbs-up"></i></button>`;
 
@@ -1534,11 +1580,12 @@
             var last = null;
     
             api.column(0, { page: 'current' }).data().each(function (group, i) {
-                if (last !== group) {
+                if (group && last !== group) {
+                    let text = group == 'Archived' ? 'For Archival' : 'SUB SCOPE OF WORK: ' +group;
                     $(rows).eq(i).before(
                         '<tr class="group">' +
                             '<td colspan="7">' +
-                                'SUB SCOPE OF WORK: ' +group +
+                                text +
                             '</td>' +
                         '</tr>'
                     );
@@ -1571,11 +1618,28 @@
     $(document).on('click', '#approve', function(){
         var id = $(this).data('id');
         var item = $(this).data('item');
+        let itemType = '';
 
         var html = '';
 
-        html += '<p>You are about to approve a new limit. Do you want to continue?</p>';
-        html += '<small><strong class="text-danger">Note:</strong> All item <strong>`' + item.item.toUpperCase() + '`</strong> with the same status of <strong class="text-warning">`PENDING`</strong> will be <strong class="text-danger">CANCELLED</strong>.</small>';
+        if (item.is_archived == 1) {
+            switch (parseInt(item.type)) {
+                case 2:
+                    itemType = 'Scope of Work';
+                    break;
+                case 3:
+                    itemType = 'Project Tag';
+                    break;
+                default:
+                    itemType = 'Sub Scope of Work';
+                    break;
+            }
+
+            html += `<p>You are about to approve the archival of this ${itemType}. Do you want to continue?</p>`;
+        } else {
+            html += '<p>You are about to approve a new limit. Do you want to continue?</p>';
+            html += '<small><strong class="text-danger">Note:</strong> All item <strong>`' + item.item.toUpperCase() + '`</strong> with the same status of <strong class="text-warning">`PENDING`</strong> will be <strong class="text-danger">CANCELLED</strong>.</small>';
+        }
 
         swal.fire({
             title : 'Are you sure?',
@@ -1597,7 +1661,9 @@
                         id: id,
                         item_id : item.item_id,
                         status: 1,
-                        sub_id: item.sub_id
+                        sub_id: item.sub_id,
+                        is_archived: item.is_archived,
+                        type: item.type
                     },
                     beforeSend: function (){
                         $(".btn-submit").addClass("m-btn--custom m-loader m-loader--light m-loader--right");
@@ -1609,12 +1675,19 @@
                                 text : response.msg,
                                 icon : 'success',
                                 timer : 2000,
-                                showConfirmButton : false
+                                showConfirmButton : true
                             });
 
                             checkForApproval();
                             tempTable.ajax.reload();
-                            sub_table.ajax.reload();
+                            
+                            if (item.type == 1) {
+                                tabScope('child', 3);
+                            } else if (item.type == 2) {
+                                tabScope('parent', 2);
+                            } else {
+                                tabScope('tags', 1);
+                            }
                         } else {
                             toastr.error(response.msg, "Approve Error.", {timeOut: 10000});
                         }
@@ -1629,8 +1702,25 @@
         var item = $(this).data('item');
 
         var html = '';
+        let itemType = '';
 
-        html += '<p>You are about to disapprove a new limit. Do you want to continue?</p>';
+        if (item.is_archived == 1) {
+            switch (parseInt(item.type)) {
+                case 2:
+                    itemType = 'Scope of Work';
+                    break;
+                case 3:
+                    itemType = 'Project Tag';
+                    break;
+                default:
+                    itemType = 'Sub Scope of Work';
+                    break;
+            }
+
+            html += `<p>You are about to approve the archival of this ${itemType}. Do you want to continue?</p>`;
+        } else {
+            html += '<p>You are about to disapprove a new limit. Do you want to continue?</p>';
+        }
 
         swal.fire({
             title : 'Are you sure?',
@@ -1652,7 +1742,9 @@
                         id: id,
                         item_id : item.item_id,
                         status: 2,
-                        sub_id: item.sub_id
+                        sub_id: item.sub_id,
+                        is_archived: item.is_archived,
+                        type: item.type
                     },
                     beforeSend: function (){
                         $(".btn-submit").addClass("m-btn--custom m-loader m-loader--light m-loader--right");
@@ -1664,7 +1756,7 @@
                                 text : response.msg,
                                 icon : 'success',
                                 timer : 2000,
-                                showConfirmButton : false
+                                showConfirmButton : true
                             });
 
                             checkForApproval();
@@ -1690,10 +1782,10 @@
             success: function (response) {
                 if (response.count > 0) {
                     $("#notification-approval i").addClass("bell");
-                    $("#notification-approval").show();
+                    $("#notification-approval").removeClass('d-none').show();
                 } else {
                     $("#notification-approval i").removeClass("bell");
-                    $("#notification-approval").hide();
+                    $("#notification-approval").addClass('d-none').hide();
                 }
             }
         })
@@ -1738,7 +1830,7 @@
             { data: "type", },
             { data: "created_at", 
                 render: function (data) {
-                   return moment(data).format('LLL');
+                    return moment(data).format('LLL');
                 }
             },
         ]
@@ -1765,6 +1857,43 @@
         columns: [
             { data: "code", },
             { data: "description", },
+            { data: null, width: "35%",
+                render: function(data, type, row, meta){
+                    var html = ``;
+
+                    html += '<div class="m-demo__preview m-demo__preview--badge">';
+                        if (row.scope.length > 0) {
+                            const maxDisplay = 5;
+                            const total = row.scope.length;
+
+                            $.each(row.scope, function (key, value) {
+                                if (key < maxDisplay) {
+                                    html += `<span class="m-badge m-badge--success m-badge--wide text-white mr-1 mb-1">
+                                        ${value}
+                                    </span>`;
+                                }
+                            });
+
+                            if (row.scope.length > maxDisplay) {
+                                html += `<a href="javascript:void(0)"
+                                        class="ml-1 text-primary view-all-scope"
+                                        data-project-tag='${data.code}'
+                                        data-id='${row.id}'>
+                                        +${row.scope.length - maxDisplay} more
+                                    </a>`;
+                            }
+
+                        } else {
+                            html += `<span class="m-badge m-badge--warning m-badge--wide text-white">
+                                    No Scope of work Assigned
+                                </span>`;
+                        }
+
+                    html += '</div>';
+
+                    return html;
+                }
+            },
             { data: 'status', 
                 render: function(data){
                     var html = ``;
@@ -1792,6 +1921,10 @@
                 _actionButton += " <button type='button' class='btn btn-default m-btn m-btn--hover-accent m-btn--icon m-btn--icon-only m-btn--pill btnEdit btnEditTagItem' data-id='"+$id+"'><i class='la la-edit'></i></button>";				
             }
 
+            if (typeof _currentActions !== "undefined" && jQuery.inArray("archive", _currentActions) !== -1){
+                _actionButton += " <button type='button' class='btn btn-default m-btn m-btn--hover-danger m-btn--icon m-btn--icon-only m-btn--pill btnArchive btnArchiveTagItem' data-id='"+$id+"' data-type='3'><i class='la la-trash'></i></button>";
+            }
+
             return _actionButton;
         }else{ return false; }
     }
@@ -1805,13 +1938,15 @@
                 type: "POST",
                 data: $("#form-scope-tag-new").serialize(),
                 beforeSend: function(){
-                    $(".btn-submit").addClass("m-btn--custom m-loader m-loader--light m-loader--right");
+                    $("#modal-scope_of_work-tag .btn-submit").addClass("m-btn--custom m-loader m-loader--light m-loader--right");
                 },
                 success: function(data){
                     if(data.state){
                         toastr.success(data.msg, "Notice", 5000);
                         $("#modal-scope_of_work-tag").modal("hide");
                         tagTable.ajax.reload();
+                        $("#form-scope-tag-new").trigger("reset");
+
                     }else{
                         toastr.error(data.msg, "Notice", 5000);
                     }
@@ -1894,4 +2029,318 @@
             tagTable.ajax.reload();
         }
     }
+
+    $(document).on('click', '.btnArchive', function() {
+        const id = $(this).data('id');
+        const type = $(this).data('type');
+        let itemType = '';
+
+        switch (type) {
+            case 2:
+                itemType = 'Scope of Work';
+                break;
+            case 3:
+                itemType = 'Project Tag';
+                break;
+            default:
+                itemType = 'Sub Scope of Work';
+                break;
+        }
+
+        Swal.fire({
+            title: 'Are you sure you want to archive this item?',
+            text: "This action cannot be undone.",
+            icon: 'warning',
+            showCancelButton: true,
+            confirmButtonColor: '#3085d6',
+            cancelButtonColor: '#d33',
+            confirmButtonText: 'Yes, archive it!',
+            input: "textarea",
+            inputLabel: `Reason for undoing ${itemType}`,
+            inputValidator: (result) => {
+                return !result && "Reason is required!";
+            },
+        }).then((result) => {
+            if (result.isConfirmed && typeof result.value !== "undefined" && result.value) {
+                $.ajax({
+                    url: '<?=base_url('scope/archive_data') ?>',
+                    type: 'POST',
+                    datatype: 'JSON',
+                    data: {
+                        _csrf_token: _csrf_hash,
+                        id: id,
+                        type: type,
+                        reason: result.value
+                    },
+                    success: function(response) {
+                        if (response.state) {
+                            Swal.fire(
+                                'Archive for Approval!',
+                                response.msg,
+                                'success'
+                            );
+
+                            if (type == 1) {
+                                tabScope('child', 3);
+                            } else if (type == 2) {
+                                tabScope('parent', 2);
+                            } else {
+                                tabScope('tags', 1);
+                            }
+
+                            checkForApproval();
+                        } else {
+                            toastr.error(response.msg, "Archive Error.", { timeOut: 10000 });
+                        }
+                    }
+                });
+            }
+        });
+    });
+
+    var uploadedItemsTable;
+
+    $(function () {
+        'use strict';
+        var url = "<?php echo site_url("core/upload/import_sub_scope_items"); ?>";
+        $('#import_csv').fileupload({
+            url: url,
+            dataType: 'json',
+            add: function (e, data) {
+                if (vmDataUpload.count > 0) {
+                    Swal.fire({
+                        title: 'Are you sure you want to upload this file?',
+                        text: "Uploading new items will overwrite existing items.",
+                        icon: 'question',
+                        showCancelButton: true,
+                        confirmButtonText: 'Upload',
+                        cancelButtonText: 'Cancel',
+                        allowOutsideClick: false
+                    }).then((result) => {
+                        if (result.isConfirmed) {
+                            data.submit();
+                        }
+                    });
+                } else {
+                    data.submit();
+                }
+            },
+            done: function (e, data) {
+                var result = data.result;
+                if (result.response) {
+
+                setTimeout(function () {
+                    vmDataUpload.uploaded_items = Object.assign({}, result.data);
+                    vmDataUpload.count = result.data.length;
+                    uploadedItemsTable.clear().rows.add(result.data).draw();
+
+                    $("#modal-uploaded_items").modal({
+                        backdrop: 'static',
+                        keyboard: false
+                    });
+                }, 1500);
+
+                    toastr.success(result.message);
+                } else {
+                    toastr.error(result.message);
+                }
+
+            },
+            progressall: function (e, data) {
+                $("#progress").show();
+                var progress = parseInt(data.loaded / data.total * 100, 10);
+                var progressTotal = 0;
+
+                var steps = setInterval(function () {
+                    progressTotal += 10;
+                    $('#progress .progress-bar').css('width', progressTotal + '%');
+                    if (progressTotal == 100) {
+                        clearInterval(steps);
+                        progressTotal = 0;
+                        setTimeout(function () {
+                            $('#progress .progress-bar').css('width', progressTotal + '%');
+                        }, 1500);
+                    }
+                }, 10);
+
+                if (progress == 100) {
+                    setTimeout(function () {
+                        $("#progress").hide();
+                    }, 1000);
+                }
+            }
+        }).prop('disabled', !$.support.fileInput).parent().addClass($.support.fileInput ? undefined : 'disabled');
+    });
+
+    var vmDataUpload = new Vue({
+        el: "#modal-uploaded_items",
+        data: { uploaded_items: [], count: 0 },
+        methods: {
+            isEmpty(arr){
+                return jQuery.isEmptyObject(arr) ? true : false;
+            }
+        }
+    });
+
+    $("#modal-uploaded_items").on('shown.bs.modal', function(){
+        $("#modal-sub-scope_of_work-new .modal-content").addClass('dimmed');
+    });
+
+    if (typeof $("#table-uploaded_items") !== "undefined") {
+        uploadedItemsTable = $("#table-uploaded_items").DataTable({
+            destroy: true,
+            ordering: false,
+            columns: [
+                { data: 'stock_code', width: '30%' },
+                { data: 'description', width: '40%' },
+                { data: 'limit', width: '10%' },
+                { data: null, width: '20%',
+                    render: function(data, type, row, meta) {
+                        var html = '';
+
+                        if (row.is_duplicate == 1 || row.is_valid == 0) {
+                            if (row.is_duplicate == 1) {
+                                html += `<span class="m-badge m-badge--danger m-badge--wide text-white" title="${row.duplicate_message}">Duplicate</span>`;
+                            }
+
+                            if (row.is_valid == 0) {
+                                html += `<span class="m-badge m-badge--danger m-badge--wide text-white">Invalid Code</span>`;
+                            }
+                        } else {
+                            html += `---`;
+                        }
+
+                        return html;
+                    }
+                }
+            ]
+        });
+    }
+
+    $("#modal-uploaded_items").on('hidden.bs.modal', function(){
+        if (typeof  $("#table-uploaded_items").DataTable() !== "undefined") {
+            uploadedItemsTable.clear().draw();
+        }
+
+        $("#modal-sub-scope_of_work-new .modal-content").removeClass('dimmed');
+    });
+
+    $(document).on('click', '#saveUploaded', function() {
+        const count = vmDataUpload.count;
+        const items = vmDataUpload.uploaded_items;
+
+        if (count > 0) {
+            selectedItems = [];
+
+            const entries = $('.fvrduplicate').find('.entry');
+
+            if (typeof entries !== "undefined" && entries) {
+                $.each(entries, function(index, entry) {
+                    if (index !== 0) {
+                        entry.remove();
+                    }
+                });
+                $('.fvrduplicate .entry:first').find('.btnNew')
+                .addClass('btn-add').removeClass('btn-remove')
+                .addClass('btn-success').removeClass('btn-danger')
+                .html('<i class="fa fa-plus" aria-hidden="true"></i>');
+            }
+
+            $.each(items, function(index, item) {
+                if (!item.is_duplicate) {
+                    selectedItems.push(item.id);
+                }
+            });
+
+            var _count = 1;
+            var controlForm = $('.fvrduplicate');
+            var templateEntry = controlForm.find('.entry:first'); // template row (no Select2 applied)
+
+            $.each(items, function(index, item) {
+                if (item.is_duplicate == 0 && item.is_valid == 1) {
+                    
+                    var newEntry;
+
+                    if (_count == 1) {
+                        newEntry = templateEntry;
+                    } else {
+                        newEntry = $(templateEntry.clone()).appendTo(controlForm);
+                        newEntry.find('span.select2').remove();
+                        newEntry.find('input').val('');
+                        newEntry.find('select').attr('id', 'item-' + _count);
+                    }
+
+                    newEntry.find('input').val(item.limit);
+                    select2Items('#item-' + _count, true, selectedItems, item);
+
+                    _count++;
+                }
+            });
+
+            controlForm.find('.entry:not(:last) .btn-add')
+                .removeClass('btn-add').addClass('btn-remove')
+                .removeClass('btn-success').addClass('btn-danger')
+                .html('<i class="fa fa-minus" aria-hidden="true"></i>');
+
+            $("#modal-uploaded_items").modal('hide');
+        }
+    });
+
+    $("#modal-sub-scope_of_work-new").on('hidden.bs.modal', function(){
+        const entries = $('.fvrduplicate').find('.entry');
+
+        if (typeof entries !== "undefined" && entries) {
+            $.each(entries, function(index, entry) {
+                if (index !== 0) {
+                    entry.remove();
+                }
+            });
+
+        }
+    });
+
+    function downloadTemplate() {
+        $.ajax({
+            url: '<?=site_url("scope/download_scope_items_template"); ?>',
+            type: "GET",
+            dataType: "JSON",
+            success: function (data) {
+                const a = document.createElement("a");
+                a.href = data.file;
+                a.download = "scope_item_template.csv";
+                document.body.appendChild(a);
+                a.click()
+            }
+        });
+    }
+
+    $(document).on('click', '.view-all-scope', function () {
+        let id = $(this).data('id');
+        let project = $(this).data('project-tag');
+        $('#scopeModalTitle').text(`Scope of Work for Project Tag: ${project}`);
+
+        $.ajax({
+            url: '<?=site_url('scope/get_scope_by_tag/') ?>' + id,
+            type: 'GET',
+            datatype: 'JSON',
+            success: function(response) {
+                let html = '';
+
+                if (response.scope.length == 0) {
+                    html = `<span class="m-badge m-badge--warning m-badge--wide text-white">
+                        No Scope of work Assigned
+                    </span>`;
+                } else {
+                    $.each(response.scope, function (i, value) {
+                        html += `<span class="m-badge m-badge--success m-badge--wide text-white mr-1 mb-1">
+                            ${value}
+                        </span>`;
+                    });
+                }
+
+                $('#scopeModalContent').html(html);
+                $('#scopeModal').modal('show');
+            }
+        });
+    });
 </script>

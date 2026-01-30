@@ -197,4 +197,11 @@ class Issuance extends MY_Controller {
 			->set_content_type("json")
 			->set_output(json_encode($data));
 	}
+
+	function get_all_project(){
+		$data = $this->issuance->getAllProject();
+		$this->output
+			->set_content_type("json")
+			->set_output(json_encode($data));
+	}
 }

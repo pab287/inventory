@@ -167,4 +167,93 @@ class Upload extends MY_Controller {
         ->set_content_type('json')
         ->set_output(json_encode($resultset));
 	}
+
+	function import_sub_scope_items(){
+		$resultset = array();
+		$arrData = array();
+		$config = array();
+		$config['upload_path']          = './uploads/files/scope_items/';
+		$config['allowed_types']        = 'csv';
+		$config['max_size']             = 1000000;
+
+		$session = $this->core_layout->getCurrentSession();
+
+		if(!file_exists($config['upload_path'])){
+			mkdir($config['upload_path'], 0777, true);
+		}
+
+		$resultset = $this->file_upload->uploadFile($config);
+		if(isset($resultset["response"]) && $resultset["response"]){
+			$file = (isset($resultset["files"][0]["file_name"]) && $resultset["files"][0]["file_name"])? $resultset["files"][0]["file_name"]: "";
+			if($file){
+				$fileExist = realpath("uploads/files/scope_items/{$file}");
+				if(file_exists($fileExist)){
+					$tempIndex = 0;
+					$validRows = 0;
+					$invalidRows = 0;
+					if (($handle = fopen($fileExist, "r")) !== false) {
+						while (($data = fgetcsv($handle, 100000, ",")) !== false) {
+							if($tempIndex !== 0){
+								$isDuplicate = 0;
+								$filteredData = array_filter($data);
+
+								if(is_array($filteredData) && !empty($filteredData) && count($filteredData) == 3){
+									$stockCode = trim($data[0]);
+									$description = trim($data[1]);
+									$limit = trim($data[2]);
+
+									if (in_array($stockCode, array_column($arrData, 'stock_code')) && in_array($description, array_column($arrData, 'description'))) {
+										$isDuplicate = 1;
+										$duplicateMessage = "Duplicate entry.";
+									}
+
+									$_data = $this->getItemSku($stockCode, $description);
+
+									$arrData[] = [
+										'id' => $_data['id'],
+										"stock_code" => $stockCode,
+										'description' => $description,
+										"limit" => $limit,
+										'is_valid' => $_data['id'] > 0 ? 1 : 0,
+										"is_duplicate" => $isDuplicate,
+										"duplicate_message" => isset($duplicateMessage) ? $duplicateMessage : ""
+									];
+
+									if ($isDuplicate) {
+										$invalidRows++;
+									} else {
+										$validRows++;
+									}
+								}
+							}
+
+							$tempIndex++;
+						}
+						fclose($handle);
+					}
+
+					$resultset["data"] = $arrData;
+					$resultset["valid_rows"] = $validRows;
+					$resultset["invalid_rows"] = $invalidRows;
+					$resultset["message"] = !empty($resultset["data"]) ? "File imported successfully." : "No valid data found in the file.";
+					$resultset['response'] = !empty($resultset["data"]);
+				}
+			}
+		}
+
+		$this->output
+        ->set_content_type('json')
+        ->set_output(json_encode($resultset));
+	}
+
+	function getItemSku($sku, $description){
+		$id = 0;
+		$query = $this->db->select('name, id')->limit(1)->get_where($this->itemsTable, array("sku" => $sku, "name" => $description, 'status' => 1));
+		if($query->num_rows() == 1){
+			$row = $query->row();
+			$id = $row->id;
+		}
+
+		return array('id' => $id);
+	}
 }

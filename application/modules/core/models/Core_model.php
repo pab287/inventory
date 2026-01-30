@@ -777,6 +777,7 @@
             $this->db->select("item_limit_meta");
             $this->db->from('scope_of_work_sub');
             $this->db->where("status", 1);
+            $this->db->where('is_archived', 0);
             $query = $this->db->get();
 
             if ($query->num_rows() > 0) {

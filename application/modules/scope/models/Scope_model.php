@@ -59,6 +59,7 @@
             $resultset = array();
 
             $this->db->select('id, code, description, status, tags');
+            $this->db->where('is_archived', 0);
             $this->db->from($this->table);
             
             if($search){
@@ -112,6 +113,7 @@
             $filterFields = array('description', 'code');
 
             $this->db->select('id, code, description, status');
+            $this->db->where('is_archived', 0);
             $this->db->from($this->table);
             
             if($search){
@@ -135,16 +137,10 @@
             $resultSet = array();
 
             if(isset($post) && $post){
-                // $checkCode = $this->db->get_where($this->table, array('UPPER(code)' => trim(strtoupper($post['code']))));
-
-                // if ($checkCode->num_rows() > 0) {
-                //     $resultSet['state'] = false;
-                //     $resultSet['msg'] = 'Code already exist!';
-                // } else {
                     $data = array(
                         'code' => trim($post['code']),
                         'description' => trim($post['description']),
-                        'tags' => isset($post['project']) ? serialize($post['project']) : serialize(array()), 
+                        'tags' => isset($post['project']) && $post['project'] ? serialize($post['project']) : serialize(array()), 
                         'created_by' => $this->loggedUser['emp_id'],
                         'added_dt' => date('Y-m-d H:i:s')
                     );
@@ -270,6 +266,7 @@
             $resultset = array();
 
             $this->db->select('id, parent_id, code, description, status, item_limit_meta');
+            $this->db->where('is_archived', 0);
             $this->db->from($this->subTable);
             
             if($search){
@@ -316,6 +313,7 @@
             $filterFields = array('description', 'code');
 
             $this->db->select('id, code, description, status');
+            $this->db->where('is_archived', 0);
             $this->db->from($this->subTable);
             
             if($search){
@@ -339,6 +337,7 @@
 
             $this->db->select('id, CONCAT(code, " | ", description) as text');
             $this->db->from($this->table);
+            $this->db->where('is_archived', 0);
             $this->db->where('status', 1);
 
             if(isset($get['q']) && $get['q']){
@@ -750,6 +749,7 @@
             $this->db->from($this->subTable);
             $this->db->where('parent_id', $id);
             $this->db->where('status', 1);
+            $this->db->where('is_archived', 0);
             $query = $this->db->get();
 
             if ($query->num_rows() > 0) {
@@ -893,12 +893,15 @@
 
         function get_temp_item($limit, $offset, $sortBy, $sortOrder, $search = null) {
             $result = array();
-            $filterFields = array('c.firstname', 'c.lastname', 'b.name', 'b.sku', 'CONCAT(c.firstname, " ", c.lastname)');
+            $filterFields = array('c.firstname', 'c.lastname', 'b.name', 'b.sku', 'CONCAT(c.firstname, " ", c.lastname)', 'd.code', 'e.code', 'f.code');
 
-            $this->db->select('a.id, a.value as limit, a.original_value, a.status, a.created_by, a.created_at, a.sub_id, a.item_id, a.reason, CONCAT(b.name, " | ", b.sku) as item, CONCAT(c.firstname, " ", c.lastname) as name, UPPER(CONCAT(d.code, " | ", d.description)) as sub_scope');
+            $this->db->select('a.id, a.value as limit, a.original_value, a.status, a.created_by, a.created_at, a.sub_id, a.item_id, a.reason, a.type, a.is_archived, b.name as item_name, b.sku, g.code as sub_code, e.code as project_code, f.code as scope_code, CONCAT(c.firstname, " ", c.lastname) as name, UPPER(CONCAT(d.code, " | ", d.description)) as sub_scope');
             $this->db->join($this->itemTable.' as b', 'b.id = a.item_id', 'LEFT');
             $this->db->join($this->employeeTable.' as c', 'c.id = a.created_by', 'LEFT');
             $this->db->join($this->subTable.' as d', 'd.id = a.sub_id', 'LEFT');
+            $this->db->join($this->tagTable.' as e', 'e.id = a.item_id AND a.type = 3', 'LEFT');
+            $this->db->join($this->table.' as f', 'f.id = a.item_id AND a.type = 2', 'LEFT');
+            $this->db->join($this->subTable.' as g', 'g.id = a.item_id AND a.type = 1', 'LEFT');
             $this->db->from($this->subTempTable.' as a');
             $this->db->where('a.status', 0);
 
@@ -924,18 +927,47 @@
 
             if($query->num_rows() > 0) {
                 $result = $query->result();
+
+                $arrData = array();
+
+                foreach($result as $key => $rs){
+                    if ($rs->is_archived == 1) {
+                        if ($rs->type == 1) {
+                            $rs->item = strtoupper($rs->sub_code);
+                        } else if ($rs->type == 2) {
+                            $rs->item = strtoupper($rs->scope_code);
+                        } else if ($rs->type == 3) {
+                            $rs->item = strtoupper($rs->project_code);
+                        } else {
+                            $rs->item = 'N/A';
+                        }
+
+                        $rs->sub_scope = 'Archived';
+                    } else {
+                        $rs->item = strtoupper($rs->item_name . ' | ' . $rs->sku);
+                    }
+
+                    $arrData[$key] = $rs;
+                }
+
+                foreach ($arrData as $k => $v) { 
+                    $result[$k] = $v; 
+                }
             }
 
             return $result;
         }
 
         function get_temp_item_count($search = null) {
-            $filterFields = array('c.firstname', 'c.lastname', 'b.name', 'b.sku', 'CONCAT(c.firstname, " ", c.lastname)');
+            $filterFields = array('c.firstname', 'c.lastname', 'b.name', 'b.sku', 'CONCAT(c.firstname, " ", c.lastname)', 'd.code', 'e.code', 'f.code');
 
-            $this->db->select('a.id, a.value, a.original_value, a.created_by, a.created_at, CONCAT(b.name, " | ", b.sku) as item, CONCAT(c.firstname, " ", c.lastname) as name');
+            $this->db->select('a.id, a.value as limit, a.original_value, a.status, a.created_by, a.created_at, a.sub_id, a.item_id, a.reason, a.type, a.is_archived, b.name as item_name, b.sku, g.code as sub_code, e.code as project_code, f.code as scope_code, CONCAT(c.firstname, " ", c.lastname) as name, UPPER(CONCAT(d.code, " | ", d.description)) as sub_scope');
             $this->db->join($this->itemTable.' as b', 'b.id = a.item_id', 'LEFT');
             $this->db->join($this->employeeTable.' as c', 'c.id = a.created_by', 'LEFT');
             $this->db->join($this->subTable.' as d', 'd.id = a.sub_id', 'LEFT');
+            $this->db->join($this->tagTable.' as e', 'e.id = a.item_id AND a.type = 3', 'LEFT');
+            $this->db->join($this->table.' as f', 'f.id = a.item_id AND a.type = 2', 'LEFT');
+            $this->db->join($this->subTable.' as g', 'g.id = a.item_id AND a.type = 1', 'LEFT');
             $this->db->from($this->subTempTable.' as a');
             $this->db->where('a.status', 0);
 
@@ -966,33 +998,80 @@
                 'approved_at' => date('Y-m-d H:i:s')
             );
 
-            $msg = 'Employee approved new BOQ for item <strong>' . $this->getItemName($post['item_id']) . '</strong> in <strong>' . $this->getSubName($post['sub_id']) . '</strong> from <strong>' . $temps->original_value . '</strong> to <strong>' . $temps->value . ' ' . $this->getItemUnit($post['item_id']) . '</strong>.';
+            if ($post['is_archived'] == 0) {
+                $msg = 'Employee approved new BOQ for item <strong>' . $this->getItemName($post['item_id']) . '</strong> in <strong>' . $this->getSubName($post['sub_id']) . '</strong> from <strong>' . $temps->original_value . '</strong> to <strong>' . $temps->value . ' ' . $this->getItemUnit($post['item_id']) . '</strong>.';
 
-            if (isset($temps->reason) && $temps->reason) {
-                $msg .= ' with reason of <strong>' . $temps->reason . '</strong>';
-            }
+                if (isset($temps->reason) && $temps->reason) {
+                    $msg .= ' with reason of <strong>' . $temps->reason . '</strong>';
+                }
 
-            $this->db->where('id', $post['id']);
-            $query = $this->db->update($this->subTempTable, $data);
+                $this->db->where('id', $post['id']);
+                $query = $this->db->update($this->subTempTable, $data);
 
-            if($query) {
-                $_data = array( 'status' => 3);
+                if($query) {
+                    $_data = array( 'status' => 3);
 
-                $this->db->where('item_id', $post['item_id']);
-                $this->db->where('sub_id', $post['sub_id']);
-                $this->db->where('id !=', $post['id']);
-                $this->db->update($this->subTempTable, $_data);
+                    $this->db->where('item_id', $post['item_id']);
+                    $this->db->where('sub_id', $post['sub_id']);
+                    $this->db->where('id !=', $post['id']);
+                    $this->db->update($this->subTempTable, $_data);
 
-                $this->db->reset_query();
+                    $this->db->reset_query();
 
-                $update = $this->update_sub($post['id']);
-                $result['state'] = true;
-                $result['msg'] = 'Item Limit has been Approved.';
-                $this->core_layout->setEventLog($msg, 'Approved', 'success', $this->database, 'user', $this->subTable);
+                    $update = $this->update_sub($post['id']);
+                    $result['state'] = true;
+                    $result['msg'] = 'Item Limit has been Approved.';
+                    $this->core_layout->setEventLog($msg, 'Approved', 'success', $this->database, 'user', $this->subTable);
+                } else {
+                    $result['state'] = false;
+                    $result['msg'] = 'Failed to approve Item Limit.';
+                    $this->core_layout->setEventLog($msg, 'Approved', 'error', $this->database, 'system', $this->subTable);
+                }
             } else {
-                $result['state'] = false;
-                $result['msg'] = 'Failed to approve Item Limit.';
-                $this->core_layout->setEventLog($msg, 'Approved', 'error', $this->database, 'system', $this->subTable);
+                $table = '';
+                switch ((int) $post['type']) {
+                    case 2:
+                        $itemType = 'Scope of Work';
+                        $table = $this->table;
+                        break;
+                    case 3:
+                        $itemType = 'Project Tag';
+                        $table = $this->tagTable;
+                        break;
+                    default:
+                        $itemType = 'Sub Scope of Work';
+                        $table = $this->subTable;
+                        break;
+                }
+
+                $msg = "Employee approved archiving <strong>" . $itemType . "</strong> data <strong>" . $this->getDataCode($post['item_id'], $post['type']) . "</strong>.";
+
+                $this->db->where('id', $post['id']);
+                $this->db->where('is_archived', 1);
+                $this->db->where('type', $post['type']);
+                $query = $this->db->update($this->subTempTable, $data);
+
+                if ($query) {
+                    $_data = array('status' => 3);
+
+                    $this->db->where('item_id', $post['item_id']);
+                    $this->db->where('sub_id', $post['sub_id']);
+                    $this->db->where('type', $post['type']);
+                    $this->db->where('is_archived', 1);
+                    $this->db->where('id !=', $post['id']);
+                    $this->db->update($this->subTempTable, $_data);
+
+                    $this->db->reset_query();
+
+                    $this->archive_item($post['item_id'], $post['type'], $temps->archived_by, $temps->archived_dt);
+                    $result['state'] = true;
+                    $result['msg'] = 'Data for ' . $itemType . ' has been Archived.';
+                    $this->core_layout->setEventLog($msg, 'Approved', 'success', $this->database, 'user', $table);
+                } else {
+                    $result['state'] = false;
+                    $result['msg'] = 'Failed to approve archiving data for ' . $itemType . '.';
+                    $this->core_layout->setEventLog($msg, 'Approved', 'error', $this->database, 'system', $table);
+                }
             }
 
             return $result;
@@ -1047,25 +1126,60 @@
                 'disapproved_at' => date('Y-m-d H:i:s')
             );
 
-            $this->db->where('id', $post['id']);
-            $query = $this->db->update($this->subTempTable, $data);
-
-            $msg = 'Employee disapproved new BOQ for item <strong>' . $this->getItemName($post['item_id']) . '</strong> in <strong>' . $this->getSubName($post['sub_id']) . '</strong> from <strong>' . $temps->original_value . '</strong> to <strong>' . $temps->value . ' ' . $this->getItemUnit($post['item_id']) .'</strong>';
-
-            if (isset($temps->reason) && $temps->reason) {
-                $msg .= ' with reason of <strong>' . $temps->reason . '</strong>';
-            }
-
-            if($query) {
-                $result['state'] = true;
-                $result['msg'] = 'Item Limit has been Disapproved.';
-
-                $this->core_layout->setEventLog($msg, 'Disapproved', 'success', $this->database, 'user', $this->subTable);
+            if ($post['is_archived'] == 0) {
+                $this->db->where('id', $post['id']);
+                $query = $this->db->update($this->subTempTable, $data);
+    
+                $msg = 'Employee disapproved new BOQ for item <strong>' . $this->getItemName($post['item_id']) . '</strong> in <strong>' . $this->getSubName($post['sub_id']) . '</strong> from <strong>' . $temps->original_value . '</strong> to <strong>' . $temps->value . ' ' . $this->getItemUnit($post['item_id']) .'</strong>';
+    
+                if (isset($temps->reason) && $temps->reason) {
+                    $msg .= ' with reason of <strong>' . $temps->reason . '</strong>';
+                }
+    
+                if($query) {
+                    $result['state'] = true;
+                    $result['msg'] = 'Item Limit has been Disapproved.';
+    
+                    $this->core_layout->setEventLog($msg, 'Disapproved', 'success', $this->database, 'user', $this->subTable);
+                } else {
+                    $result['state'] = false;
+                    $result['msg'] = 'Failed to disapprove Item Limit.';
+    
+                    $this->core_layout->setEventLog($msg, 'Disapproved', 'error', $this->database, 'system', $this->subTable);
+                }
             } else {
-                $result['state'] = false;
-                $result['msg'] = 'Failed to disapprove Item Limit.';
+                $table = '';
+                switch ($post['type']) {
+                    case 2:
+                        $itemType = 'Scope of Work';
+                        $table = $this->table;
+                        break;
+                    case 3:
+                        $itemType = 'Project Tag';
+                        $table = $this->tagTable;
+                        break;
+                    default:
+                        $itemType = 'Sub Scope of Work';
+                        $table = $this->subTable;
+                        break;
+                }
 
-                $this->core_layout->setEventLog($msg, 'Disapproved', 'error', $this->database, 'system', $this->subTable);
+                $this->db->where('id', $post['id']);
+                $this->db->where('is_archived', 1);
+                $this->db->where('type', $post['type']);
+                $query = $this->db->update($this->subTempTable, $data);
+
+                $msg = "Employee disapproved archiving <strong>" . $itemType . "</strong> data <strong>" . $this->getDataCode($post['item_id'], $post['type']) . "</strong>.";
+
+                if ($query) {
+                    $result['state'] = true;
+                    $result['msg'] = 'Data for ' . $itemType . ' has been Disapproved.';
+                    $this->core_layout->setEventLog($msg, 'Disapproved', 'success', $this->database, 'user', $table);
+                } else {
+                    $result['state'] = false;
+                    $result['msg'] = 'Failed to disapprove archiving data for ' . $itemType . '.';
+                    $this->core_layout->setEventLog($msg, 'Disapproved', 'error', $this->database, 'system', $table);
+                }
             }
 
             return $result;
@@ -1140,7 +1254,13 @@
             $filterFields = array('b.firstname', 'b.lastname', 'CONCAT(b.firstname, " ", b.lastname)');
 
             $this->db->select('a.type, a.user_action, a.user_id, a.log_message, a.created_at, CONCAT(b.firstname, " ", b.lastname) as name');
-            $this->db->where('table_name', $this->subTable);
+            
+            $this->db->group_start();
+                $this->db->where('table_name', $this->subTable);
+                $this->db->or_where('table_name', $this->table);
+                $this->db->or_where('table_name', $this->tagTable);
+            $this->db->group_end();
+
             $this->db->join($this->employeeTable.' as b', 'b.id = a.user_id', 'LEFT');
             $this->db->from($this->logTable.' as a');
 
@@ -1175,7 +1295,13 @@
             $filterFields = array('b.firstname', 'b.lastname', 'CONCAT(b.firstname, " ", b.lastname)');
 
             $this->db->select('a.type, a.user_action, a.user_id, a.log_message, a.type, a.created_at, CONCAT(b.firstname, " ", b.lastname) as name');
-            $this->db->where('table_name', $this->subTable);
+            
+            $this->db->group_start();
+                $this->db->where('table_name', $this->subTable);
+                $this->db->or_where('table_name', $this->table);
+                $this->db->or_where('table_name', $this->tagTable);
+            $this->db->group_end();
+            
             $this->db->join($this->employeeTable.' as b', 'b.id = a.user_id', 'LEFT');
             $this->db->from($this->logTable.' as a');
 
@@ -1216,7 +1342,7 @@
             $resultSet = array();
             $post = $this->input->post();
 
-            $checkCode = $this->db->get_where($this->tagTable, array('UPPER(code)' => trim(strtoupper($post['code']))));
+            $checkCode = $this->db->get_where($this->tagTable, array('UPPER(code)' => trim(strtoupper($post['code'])), 'is_archived' => 0));
 
             if ($checkCode->num_rows() > 0) {
                 $resultSet['state'] = false;
@@ -1278,6 +1404,7 @@
             $filterFields = array('code', 'description');
 
             $this->db->select("id, code, description, status, created_at, created_by");
+            $this->db->where('is_archived', 0);
             $this->db->from($this->tagTable.' as a');
 
             if($search){
@@ -1301,7 +1428,29 @@
             $query = $this->db->get();
 
             if ($query->num_rows() > 0) {
-                $result = $query->result();
+                $this->db->select('CONCAT(code, " | ", description) as text, tags');
+                $this->db->from($this->table);
+                $this->db->where('is_archived', 0);
+                $this->db->where('status', 1);
+
+                $_query = $this->db->get();
+                $scopes = $_query->result();
+
+                foreach ($query->result() as $row) {
+                    $arr = array();
+
+                    if (!empty($scopes) && is_array($scopes)) {
+                        foreach($scopes as $rs){
+                            $tags = @unserialize($rs->tags);
+                            if (is_array($tags) && in_array($row->id, $tags)) {
+                                $arr[] = $rs->text;
+                            }
+                        }
+                    }
+
+                    $row->scope = $arr;
+                    $result[] = $row;
+                }
             }
 
             return $result;
@@ -1312,6 +1461,7 @@
             $filterFields = array('code', 'description');
 
             $this->db->select("id, code, description, created_at, created_by");
+            $this->db->where('is_archived', 0);
             $this->db->from($this->tagTable.' as a');
 
             if($search){
@@ -1392,6 +1542,7 @@
 
             $this->db->select('id, CONCAT(code, " | ", description) as text');
             $this->db->where('status', 1);
+            $this->db->where('is_archived', 0);
 
             if(isset($get['q']) && $get['q']){
                 $this->db->like('code', $get['q'], 'both');
@@ -1413,5 +1564,134 @@
             $query = $this->db->get();
 
             return $query->result();
+        }
+
+        function archive() {
+            $post = $this->input->post();
+            $resultSet = array();
+
+            if ($post) {
+                $reason = isset($post['reason']) && $post['reason'] ? trim($post['reason']) : 'no reason provided';
+                $type = isset($post['type']) ? $post['type'] : 0;
+                $itemType = '';
+                
+                if ($type == 1) {
+                    $itemType = 'Sub Scope of Work';
+                } else if ($type == 2) {
+                    $itemType = 'Scope of Work';
+                } else {
+                    $itemType = 'Project Tag';
+                }
+
+                $data = array(
+                    'item_id' => $post['id'],
+                    'status' => 0,
+                    'reason' => $reason,
+                    'type' => $post['type'],
+                    'created_by' => $this->loggedUser['emp_id'],
+                    'created_at' => date('Y-m-d H:i:s'),
+                    'is_archived' => 1,
+                    'archived_by' => $this->loggedUser['emp_id'],
+                    'archived_dt' => date('Y-m-d H:i:s')
+                );
+
+                $query = $this->db->insert($this->subTempTable, $data);
+
+                if ($query) {
+                    $resultSet['state'] = true;
+                    $resultSet['msg'] = "Archiving current $itemType and subject for Approval.";
+
+                    $this->core_layout->saveLog("Archiving $itemType with db id `".$post['id']."` for reason: $reason is subject for Approval", $this->loggedUserName);
+                } else {
+                    $resultSet['state'] = false;
+                    $resultSet['msg'] = "Failed to archive current $itemType.";
+
+                    $this->core_layout->saveLog("Failed to archive $itemType with db id `".$post['id']."`", $this->loggedUserName);
+                }
+            } else {
+                $resultSet['state'] = false;
+                $resultSet['msg'] = 'Failed to archive current Project Tag.';
+            }
+
+            return $resultSet;
+        }
+
+        function archive_item($item_id, $type, $archived_by, $archived_at){
+            $table = '';
+            $result = false;
+            if ($type == 1) {
+                $table = $this->subTable;
+            } else if ($type == 2) {
+                $table = $this->table;
+            } else {
+                $table = $this->tagTable;
+            }
+
+            if ($table && $item_id) {
+                $data = array(
+                    'is_archived' => 1,
+                    'archived_by' => $archived_by,
+                    'archived_dt' => $archived_at
+                );
+                $this->db->where('id', $item_id);
+                $query = $this->db->update($table, $data);
+
+                if ($query) {
+                    $result = true;
+                } else {
+                    $result = false;
+                }
+            }
+
+            return $result;
+        }
+
+        function getDataCode($id, $type){
+            $result = 'No Data code';
+            if ($id) {
+                $table = '';
+
+                if ((int)$type == 1) {
+                    $table = $this->subTable;
+                } else if ((int)$type == 2) {
+                    $table = $this->table;
+                } else {
+                    $table = $this->tagTable;
+                }
+
+                $this->db->select('code');
+                $this->db->where('id', $id);
+                $this->db->from($table);
+                $query = $this->db->get();
+
+                if ($query->num_rows() > 0) {
+                    $result = $query->row()->code;
+                }
+            }
+
+            return $result;
+        }
+
+        function getScopeByTag($id){
+            $result = array();
+            $this->db->select('CONCAT(code, " | ", description) as text, tags');
+            $this->db->from($this->table);
+            $this->db->where('is_archived', 0);
+            $this->db->where('status', 1);
+
+            $_query = $this->db->get();
+
+            if ($_query->num_rows() > 0) {
+                $arr = array();
+
+                foreach($_query->result() as $rs){
+                    $tags = @unserialize($rs->tags);
+                    if (is_array($tags) && in_array($id, $tags)) {
+                        $result[] = $rs->text;
+                    }
+                }
+            }
+
+            return array('scope' => $result);
         }
     }
