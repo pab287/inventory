@@ -4,6 +4,7 @@
         public function __construct() {
             parent::__construct();
             $this->load->model('Scope_model', 'scope');
+            include_once APPPATH . 'libraries/PHPExcel/IOFactory.php';
         }
 
         public function index() {
@@ -13,6 +14,11 @@
 
             $this->core_layout->addCss('plugins/swal/sweetalert2.min.css', TRUE);
             $this->core_layout->addJs('plugins/swal/sweetalert2.all.min.js', TRUE);
+
+            $this->core_layout->addJs("plugins/fileupload/js/vendor/jquery.ui.widget.js");
+            $this->core_layout->addJs("plugins/fileupload/js/jquery.iframe-transport.js");
+            $this->core_layout->addJs("plugins/fileupload/js/jquery.fileupload.js");
+            $this->core_layout->addCss("plugins/fileupload/css/jquery.fileupload.css");
 
             $this->load->view('core/templates/header');
             $this->load->view('scope/index');
@@ -174,6 +180,44 @@
 
         function get_all_tag(){
             $data = $this->scope->getAllTag();
+            $this->output
+                ->set_content_type("json")
+                ->set_output(json_encode($data));
+        }
+
+        function archive_data(){
+            $data = $this->scope->archive();
+            $this->output
+                ->set_content_type("json")
+                ->set_output(json_encode($data));
+        }
+
+        function download_scope_items_template(){
+            $objPHPExcel = new PHPExcel();
+            $objPHPExcel->setActiveSheetIndex(0);
+            $objPHPExcel->getActiveSheet()->SetCellValue('A1', "STOCK CODE");
+            $objPHPExcel->getActiveSheet()->SetCellValue('B1', "DESCRIPTION");
+            $objPHPExcel->getActiveSheet()->SetCellValue('C1', "LIMIT");
+
+            header('Content-Type: text/csv');
+            header('Content-Disposition: attachment; filename="scope_item_template.csv"');
+            header('Cache-Control: max-age=0');
+            ob_start();
+            $objWriter = PHPExcel_IOFactory::createWriter($objPHPExcel, 'CSV');
+            $objWriter->save('php://output');
+            $xlsData = ob_get_contents();
+            ob_end_clean();
+
+            $response = array(
+                'op' => 'ok',
+                'file' => "data:text/csv;base64," . base64_encode($xlsData)
+            );
+
+            echo json_encode($response);
+        }
+
+        function get_scope_by_tag($tag_id = 0){
+            $data = $this->scope->getScopeByTag($tag_id);
             $this->output
                 ->set_content_type("json")
                 ->set_output(json_encode($data));

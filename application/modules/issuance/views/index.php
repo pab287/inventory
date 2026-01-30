@@ -920,8 +920,6 @@
                 const date_created = moment(data.created_at);
                 const duration = moment.duration(today.diff(date_created));
 
-                console.log(parseFloat(duration.asHours()));
-
                 if (parseFloat(duration.asHours()) <= 48) {
                     $("#btn-update-received-container").removeClass("m--hide");
                 } else {
@@ -1488,7 +1486,6 @@
             type: "POST",
             data: {id: id, submissionType: submissionType},
             success: function (data) {
-				console.log(data);
 				dt_issuanceCancellation.reload();
 			}
 		})

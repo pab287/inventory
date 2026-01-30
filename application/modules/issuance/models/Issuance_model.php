@@ -10,6 +10,7 @@
 
         protected $scopeTable = 'scope_of_work';
         protected $subScopeTable = 'scope_of_work_sub';
+        protected $projectTable = 'scope_of_work_tags';
 
         function __construct() {
             parent::__construct();
@@ -1325,10 +1326,13 @@
 		}
 
         function getAllScope(){
+            $result = array();
             $get = $this->input->get();
+            $project = isset($get['project']) && $get['project'] ? $get['project'] : 0;
 
-            $this->db->select('id, CONCAT(code, " | ", description) as text');
+            $this->db->select('id, CONCAT(code, " | ", description) as text, tags');
             $this->db->from($this->scopeTable);
+            $this->db->where('is_archived', 0);
             $this->db->where('status', 1);
 
             if(isset($get['q']) && $get['q']){
@@ -1338,7 +1342,25 @@
 
             $query = $this->db->get();
 
-            return $query->result();
+            if ($query->num_rows() > 0){
+                foreach($query->result() as $rs){
+                    $isTrue = false;
+                    $meta = @unserialize($rs->tags);
+                    unset($rs->tags);
+                    
+                    if (is_array($meta)) {
+                        if (in_array($project, $meta, true)) {
+                            $isTrue = true;
+                        }
+                    }
+                    
+                    if ($isTrue) {
+                        $result[] = $rs;
+                    }
+                }
+            }
+
+            return $result;
         }
         
         function getAllSubScope($parentId){
@@ -1350,6 +1372,7 @@
 
             $this->db->select('id, CONCAT(code, " | ", description) as text, item_limit_meta');
             $this->db->from($this->subScopeTable);
+            $this->db->where('is_archived', 0);
             $this->db->where('status', 1);
 
             if($parentId){
@@ -1435,5 +1458,15 @@
             $row = $query->row();
 
             return $row->total_quantity ?? 0;
+        }
+
+        function getAllProject() {
+            $this->db->select('id, CONCAT(code, " | ", description) as text');
+            $this->db->from($this->projectTable);
+            $this->db->where('is_archived', 0);
+            $this->db->where('status', 1);
+            $query = $this->db->get();
+
+            return $query->result();
         }
     }
