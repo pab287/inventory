@@ -140,7 +140,7 @@
                     $data = array(
                         'code' => trim($post['code']),
                         'description' => trim($post['description']),
-                        'tags' => isset($post['project']) && $post['project'] ? serialize($post['project']) : serialize(array()), 
+                        'tags' => isset($post['project']) && $post['project'] ? serialize(array($post['project'])) : serialize(array()), 
                         'created_by' => $this->loggedUser['emp_id'],
                         'added_dt' => date('Y-m-d H:i:s')
                     );
